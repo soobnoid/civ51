@@ -264,6 +264,7 @@ function main() {
     for (const d of scenario.data) {
       packData.push(`<!-- ${scenario.name}: ${d} -->\r\n\t` + inner(scenarioFile(d)));
     }
+    if (scenario.extraData) packData.push(`<!-- ${scenario.name}: added by civ51 -->\r\n\t` + scenario.extraData);
     // Text: copy each prefixed entry over the stock entry of the same name, per language.
     const textDir = findInsensitive(assets, scenario.textDir);
     const walkXml = dir => fs.readdirSync(dir).sort().flatMap(n => {

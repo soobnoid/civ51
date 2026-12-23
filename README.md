@@ -172,6 +172,7 @@ What a joining player needed (found in LAN tests, 23 Dec 2026):
 - The host does not tell others to load the map as a scenario, and the game never fills in its table of who sits where on a joining machine. The pack does both in the staging room, on every machine.
 - The map replaces the lobby's game options and names no turn mode, which hung the game. The pack's copy of the map asks for simultaneous turns, so the lobby's turn mode has no effect.
 - The map also resets the players' difficulty during the launch, and the two machines ended up with different values. The pack keeps the difficulty chosen in the lobby.
+- Golden age costs could differ by 5 between Windows and the Mac, because the game multiplies by 0.01 and drops the fraction. The pack nudges that setting. City-state gold gifts round differently too, but not for the amounts the game offers (250, 500 and 1000) at this scenario's speed and length.
 - Each of the 12 civs is used once. Picking one the computer has swaps the two.
 
 Known gaps, none tested yet:

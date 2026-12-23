@@ -15,6 +15,12 @@ module.exports = {
   // Database files, in the order the scenario's own mod file applies them.
   data: ['ChangeTurnIncrement.xml', 'NewCivilizations.xml', 'TechTreeUpdate.xml'],
 
+  // The game works out golden age costs from this setting, 0.01 per extra city,
+  // and drops the fraction. Windows gets 29.9999 where the Mac gets 30, so the
+  // cost could differ by 5. This nudge puts both on the same side. It changes no
+  // cost at up to 60 cities and 10 golden ages.
+  extraData: '<Defines><Update><Where Name="GOLDEN_AGE_THRESHOLD_CITY_MULTIPLIER"/><Set><Value>0.010001</Value></Set></Update></Defines>',
+
   // The scenario's mod runs one SQL statement that copies every text entry
   // named TXT_KEY_SCRAMBLE_AFRICA_X over the stock entry TXT_KEY_X. The pack
   // cannot run SQL, so the packer writes the same replacements out as rows.
