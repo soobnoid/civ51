@@ -7,6 +7,7 @@
 //   node tools/make-dlc.js --game <dir>    use this Assets folder instead of searching
 //   node tools/make-dlc.js --only "Sync Probe"   include only the named mod(s), comma separated
 //   node tools/make-dlc.js --scenario scramble   build a scenario pack (see tools/scenarios/)
+//   node tools/make-dlc.js --hashes        also list a hash per file, to find why two pack IDs differ
 //   node tools/make-dlc.js --user <dir>    the Civ V user folder, if --install cannot find it
 //
 // How it works: the pack's manifest reuses Brave New World's app ID and key, so
@@ -337,7 +338,7 @@ function main() {
     '\t\t\ttable.insert(on, name)',
     '\t\tend',
     '\tend',
-    '\tprint("CIV51PACK id=@@ID@@ data=" .. tostring(data) .. " on=" .. table.concat(on, ",") .. " off=" .. table.concat(off, ","))',
+    '\tprint("CIV51PACK id=@@ID@@ data=" .. tostring(data) .. " on=" .. table.concat(on, ",") .. " off=" .. table.concat(off, ",") .. " difficulty=" .. tostring(Game.GetHandicapType()))',
     'end',
     '',
   ].join('\r\n');
@@ -378,9 +379,14 @@ function main() {
     return fs.statSync(p).isDirectory() ? walk(p) : [p];
   });
   for (const f of walk(out)) {
-    hash.update(path.relative(out, f).replace(/\\/g, '/') + '\0');
-    hash.update(fs.readFileSync(f, 'latin1').replace(/\r/g, ''), 'latin1');
+    const name = path.relative(out, f).replace(/\\/g, '/');
+    const content = fs.readFileSync(f, 'latin1').replace(/\r/g, '');
+    hash.update(name + '\0');
+    hash.update(content, 'latin1');
     hash.update('\0');
+    if (process.argv.includes('--hashes')) {
+      console.log(`${crypto.createHash('sha256').update(content, 'latin1').digest('hex').slice(0, 12)}  ${content.length}  ${name}`);
+    }
   }
   const id = hash.digest('hex').slice(0, 12);
   const inGamePath = path.join(out, 'ui', 'ingame.lua');

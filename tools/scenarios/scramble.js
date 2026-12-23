@@ -73,7 +73,7 @@ module.exports = {
       from: 'ui/frontend/multiplayer/stagingroom.lua',
       patches: [
         {
-          // Three things the host does not send, or the lobby does not do:
+          // Four things the host does not send, or the lobby does not do:
           //
           // 1. The "load as scenario" setting. Without it a joining player
           //    gets the bare map: no cities, stock units.
@@ -83,6 +83,10 @@ module.exports = {
           //    machines disagree about who owns what.
           // 3. Civs for slots left on random. The launch would pick unrelated
           //    leaders, which then stay.
+          //
+          // 4. Whether to keep the difficulty chosen in the lobby. If not, the map
+          //    changes it during the launch, the host and a joining player pick up
+          //    different values for the whole game, and it resyncs after turn 1.
           //
           // So every machine works out the same seating from the civs shown
           // in the lobby. Each of the map's civs is used exactly once: picking
@@ -147,6 +151,7 @@ function Civ51ScenarioSetup()
 	if (PreGame.GetLoadWBScenario() ~= bOurs and (bOurs or not bHost)) then
 		PreGame.SetLoadWBScenario(bOurs);
 	end
+	if (bOurs or not bHost) then PreGame.SetOverrideScenarioHandicap(bOurs); end
 	local seats, civs;
 	if (bOurs) then seats, civs = Civ51Seating(); end
 	if (seats) then
