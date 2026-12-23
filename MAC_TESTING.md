@@ -2,7 +2,7 @@
 
 What to run on a Mac with the native Steam version of Civilization V, and what to send back. Background for each step is in the [README](README.md).
 
-The scripts here were tested on Windows against copies of the Mac files. They have not yet run on macOS, so read their output before trusting it.
+Tests 1, 2 and 6 were run on 23 Dec 2026 (macOS 26, Apple silicon, Windows host). The version change works, and Test 6 ran 3 turns with no sync mismatches. The long play in Test 2 and Tests 3 to 5 have not been run. Results are in [results/](results/): `mac-test6` to `mac-test6f` are earlier attempts with bugs that are now fixed, and `mac-test6g` is the clean one.
 
 ## Setup
 
@@ -133,7 +133,7 @@ This checks whether the Mac build loads our scripts from a DLC folder, which is 
    tools/collect.sh mac-test5
    ```
 
-   The pack works if `results/mac-test5.probe.txt` has a `CIV51PACK` line and probe lines in it. An empty file means the game did not load the pack. The `CIV51PACK` line also shows the pack ID, which should match the one the build printed on the Windows PC.
+   The pack works if `results/mac-test5.probe.txt` has a `CIV51PACK` line and probe lines in it. An empty file means the game did not load the pack. The `CIV51PACK` line also shows the pack ID, which should match the one the build printed on the Mac.
 
 6. Remove the pack:
 
@@ -151,7 +151,7 @@ Do this after Test 2 has shown that the Mac can join the Windows PC at all, and 
    node tools/make-dlc.js --scenario scramble --install
    ```
 
-   Compare the `ID:` line the two builds print. They must match. If they differ, the two installs hold different game files; stop and write down both IDs.
+   The `ID:` lines will differ between a Mac and a Windows PC, because the stock files differ. To check the packs, add `--hashes` on both: the map and the files under `ui/` should match.
 
 2. On the Windows PC: Multiplayer → Standard → Local Network → Host Game, choose the map "Scramble for Africa (civ51)", and host.
 3. On the Mac: Multiplayer → Standard → Local Network, and join the game. Note what the lobby shows for each player slot, and whether you can take a slot.

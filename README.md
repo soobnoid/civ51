@@ -11,10 +11,10 @@ See [MAC_TESTING.md](MAC_TESTING.md) for the test procedure on a Mac.
 | Piece | State |
 | --- | --- |
 | Spheres of Influence (frontier borders) | First version written. Not yet run in the game. |
-| Multiplayer scenarios | Scramble for Africa loads and plays as a LAN host on Windows (one player, 5 turns, no script errors). Not yet tried with a second machine. See "Scenario packs". |
+| Multiplayer scenarios | Scramble for Africa plays over LAN between Windows (host) and a native Mac: 3 turns with no sync mismatches (23 Dec 2026). Longer games not yet tried on the current version. See "Scenario packs". |
 | Cross-platform play, Windows and Linux | Relies on [MPPatch](https://github.com/Lymia/MPPatch). Not yet tested by us. |
-| Mods in multiplayer without MPPatch (DLC pack) | Loads and runs in single player on Windows. Multiplayer, Linux and Mac untested. See "DLC pack". |
-| Cross-platform play, native Mac | Cause of the block found; fix untested. See "The Mac version gate". |
+| Mods in multiplayer without MPPatch (DLC pack) | Works in single player on Windows and over LAN between Windows and a native Mac. Linux untested. See "DLC pack". |
+| Cross-platform play, native Mac | Works over LAN with a one-line change on the Mac. See "The Mac version gate". |
 
 ## Install
 
@@ -51,17 +51,18 @@ How it works:
 
 The pack prints one line to `Lua.log` at the start of each game: `CIV51PACK id=... data=true on=... off=...`, giving the pack ID, whether its database rows loaded, and which scripts are on and off. `Database.log` shows any error in the packed XML.
 
-Tested so far (Windows, single player): the game loads the pack, runs its scripts, and reads its database rows. Not yet tested: the game option, Spheres of Influence itself, multiplayer, Linux, Mac.
+Tested so far (Windows, single player): the game loads the pack, runs its scripts, and reads its database rows. Also tested over LAN between Windows and a native Mac, with the Scramble for Africa pack. Not yet tested: the game option, Spheres of Influence itself, Linux.
 
 Limits:
 
 
-- Every player needs an identical pack. The same repo commit and game version always build the same pack, so each player can build their own, or one player can build it and send the folder privately. The build prints a pack ID and the game prints the same ID to `Lua.log` (`CIV51PACK id=...`); matching IDs mean matching packs. The built pack contains copies of game files, so it must not go in this repo or any public download.
+- Every player needs an identical pack. The same repo commit and game version always build the same pack on the same platform, so each player can build their own, or one player can build it and send the folder privately. The build prints a pack ID and the game prints the same ID to `Lua.log` (`CIV51PACK id=...`); matching IDs mean matching packs. The built pack contains copies of game files, so it must not go in this repo or any public download.
 - The pack is active in every game, single player too, until it is removed. Remove it before playing with people who do not have it.
 - It replaces `InGame.lua`, so it conflicts with any other mod or pack that does (other MP ModsPacks, for example).
 - Database changes must be XML files named in `<UpdateDatabase>` in the mod's `.modinfo.template`. SQL files are refused.
 - Steam's "verify integrity of game files" should leave the folder alone (it normally ignores files it does not know), so use `--uninstall` to remove it.
-- On the Mac the DLC folder is inside the app bundle. The packer tries `Civilization V.app/Contents/Assets` and `Contents/Home/Assets`; neither is confirmed on a current install.
+- On the Mac the DLC folder is inside the app bundle, in `Civilization V.app/Contents/Assets/Assets/DLC` on the current Steam version.
+- Pack IDs only match between machines on the same platform. A Mac and a Windows install give different IDs from the same commit, because the stock files differ: Windows has text in 10 languages and the Mac in 5, and one lobby screen and the manifest differ slightly. To compare across platforms, run the build with `--hashes` on both. The map and the files under `ui/` should match.
 
 ## Spheres of Influence
 
@@ -166,6 +167,13 @@ What the packer does:
 - Packs its replacement screens and its game script, and loads the script in every game.
 - Patches the game script for multiplayer: the one `math.random` call becomes `Game.Rand`, and the time victory goes to the player with the top score, not to "the player at this keyboard if player 0 is ahead".
 
+What a joining player needed (found in LAN tests, 23 Dec 2026):
+
+- The host does not tell others to load the map as a scenario, and the game never fills in its table of who sits where on a joining machine. The pack does both in the staging room, on every machine.
+- The map replaces the lobby's game options and names no turn mode, which hung the game. The pack's copy of the map asks for simultaneous turns, so the lobby's turn mode has no effect.
+- The map also resets the players' difficulty during the launch, and the two machines ended up with different values. The pack keeps the difficulty chosen in the lobby.
+- Each of the 12 civs is used once. Picking one the computer has swaps the two.
+
 Known gaps, none tested yet:
 
 - The script keeps its state with `Modding.OpenSaveData`, which each machine stores for itself. It may not work without an active mod, and it will not follow a player who joins a game in progress.
@@ -192,14 +200,14 @@ MPPatch's native code is cross-compiled on Linux for both Linux and Windows; it 
 
 **Native Mac.** Two separate problems:
 
-- The native Mac build has refused to join Windows and Linux games since it went 64-bit in 2019 ("version mismatch"). This happens with no mods at all. The cause is found; see "The Mac version gate" below. The fix is untested.
+- The native Mac build has refused to join Windows and Linux games since it went 64-bit in 2019 ("version mismatch"). This happens with no mods at all. The cause is found and a fix works; see "The Mac version gate" below.
 - MPPatch has no Mac port ([issue #85](https://github.com/Lymia/MPPatch/issues/85)). The DLC pack avoids the need for one, if it loads on the Mac as it is reported to.
 
-Until both are solved, Mac players run the Windows build through CrossOver or a similar Wine layer.
+With the version change and the DLC pack, a native Mac has joined and played a modded LAN game hosted on Windows. Internet games and Linux hosts are untested.
 
 ### The Mac version gate
 
-Found by disassembling the Linux and Mac binaries (22 Dec 2026). Not yet tested on a Mac.
+Found by disassembling the Linux and Mac binaries (22 Dec 2026). Confirmed on a Mac (23 Dec 2026): unchanged, it was refused with "version mismatch"; with the change below, it joined a Windows host.
 
 When a player joins, each side sends a `NetRegister` message carrying a build ID string, and the receiver compares it with its own for exact equality. The build ID is the game's build number followed by ` FINAL_RELEASE`.
 
@@ -211,7 +219,7 @@ When a player joins, each side sends a `NetRegister` message carrying a build ID
 
 The Mac's `Info.plist` still carries `FiraxisBuildString = 403694`, but the 64-bit binary no longer reads it. The legacy 32-bit Mac binary did.
 
-Candidate fix, on the Mac, in `Civilization V.app/Contents/AspyrAssets/global/String/App.json`:
+The fix, on the Mac, in `Civilization V.app/Contents/AspyrAssets/global/String/App.json`:
 
 ```
 "App.WinFileVersionStr" : "{App.WinFileVersion} (403694)",
@@ -221,7 +229,7 @@ Keep a copy of the original file. Steam's "verify integrity" and game updates wi
 
 To check what each side really sends, enable logging and read `net_message_debug.log` for the line `NetRegister : Version=..., My Version=...`.
 
-Still unknown: whether anything else rejects the Mac after this, and whether a 64-bit Mac game stays in sync with 32-bit Windows and Linux. Sync Probe is the tool for the second question.
+Nothing else has rejected the Mac so far. It stayed in sync with 32-bit Windows for 3 turns of Scramble for Africa; longer games are still to be tested.
 
 ### 64-bit data layout check
 

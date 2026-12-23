@@ -1,0 +1,245 @@
+CIV51PACK seats 11,2,3,4,5,6,7,8,9,10,1,12 scenario=true host=false
+CIV51PACK seats 11,12,3,4,5,6,7,8,9,10,1,2 scenario=true host=false
+FPPROBE mode where=load p24=1 p53=0 roundedOnce=1
+FPPROBE near lib=pow_0.75_hurry n=16 value=4503599627370496*2^-49 int=8
+FPPROBE near lib=pow_0.75_hurry n=81 value=7599824371187712*2^-48 int=27
+FPPROBE near lib=pow_0.75_hurry n=256 value=4503599627370496*2^-46 int=64
+FPPROBE near lib=pow_0.75_hurry n=625 value=8796093022208000*2^-46 int=125
+FPPROBE near lib=pow_0.75_hurry n=1296 value=7599824371187712*2^-45 int=216
+FPPROBE near lib=pow_0.75_hurry n=2401 value=6034119813234688*2^-44 int=343
+FPPROBE near lib=pow_0.75_hurry n=4096 value=4503599627370496*2^-43 int=512
+FPPROBE near lib=pow_0.75_hurry n=6561 value=6412351813189632*2^-43 int=729
+FPPROBE near lib=pow_0.75_hurry n=10000 value=8796093022208000*2^-43 int=1000
+FPPROBE near lib=pow_0.75_hurry n=14641 value=5853799906279424*2^-42 int=1331
+FPPROBE lib=pow_0.75_hurry count=20000 bits=1338573804 ints=261853435 nearWhole=10
+FPPROBE near lib=pow_1.5_power n=4 value=4503599627370496*2^-49 int=8
+FPPROBE near lib=pow_1.5_power n=9 value=7599824371187712*2^-48 int=27
+FPPROBE near lib=pow_1.5_power n=16 value=4503599627370496*2^-46 int=64
+FPPROBE near lib=pow_1.5_power n=25 value=8796093022208000*2^-46 int=125
+FPPROBE near lib=pow_1.5_power n=36 value=7599824371187712*2^-45 int=216
+FPPROBE near lib=pow_1.5_power n=49 value=6034119813234688*2^-44 int=343
+FPPROBE near lib=pow_1.5_power n=64 value=4503599627370496*2^-43 int=512
+FPPROBE near lib=pow_1.5_power n=81 value=6412351813189632*2^-43 int=729
+FPPROBE near lib=pow_1.5_power n=100 value=8796093022208000*2^-43 int=1000
+FPPROBE near lib=pow_1.5_power n=121 value=5853799906279424*2^-42 int=1331
+FPPROBE near lib=pow_1.5_power n=144 value=7599824371187712*2^-42 int=1728
+FPPROBE near lib=pow_1.5_power n=169 value=4831254092447744*2^-41 int=2197
+FPPROBE near lib=pow_1.5_power n=196 value=6034119813234688*2^-41 int=2744
+FPPROBE near lib=pow_1.5_power n=225 value=7421703487488000*2^-41 int=3375
+FPPROBE near lib=pow_1.5_power n=256 value=4503599627370496*2^-40 int=4096
+FPPROBE near lib=pow_1.5_power n=289 value=5401900627263488*2^-40 int=4913
+FPPROBE near lib=pow_1.5_power n=324 value=6412351813189632*2^-40 int=5832
+FPPROBE near lib=pow_1.5_power n=361 value=7541550254915584*2^-40 int=6859
+FPPROBE near lib=pow_1.5_power n=400 value=8796093022208000*2^-40 int=8000
+FPPROBE near lib=pow_1.5_power n=441 value=5091288592416768*2^-39 int=9261
+FPPROBE near lib=pow_1.5_power n=484 value=5853799906279424*2^-39 int=10648
+FPPROBE near lib=pow_1.5_power n=529 value=6688878987575296*2^-39 int=12167
+FPPROBE near lib=pow_1.5_power n=576 value=7599824371187712*2^-39 int=13824
+FPPROBE near lib=pow_1.5_power n=625 value=8589934592000000*2^-39 int=15625
+FPPROBE near lib=pow_1.5_power n=676 value=4831254092447744*2^-38 int=17576
+FPPROBE near lib=pow_1.5_power n=729 value=5410421842378752*2^-38 int=19683
+FPPROBE near lib=pow_1.5_power n=784 value=6034119813234688*2^-38 int=21952
+FPPROBE near lib=pow_1.5_power n=841 value=6703997272457216*2^-38 int=24389
+FPPROBE near lib=pow_1.5_power n=900 value=7421703487488000*2^-38 int=27000
+FPPROBE near lib=pow_1.5_power n=961 value=8188887725768704*2^-38 int=29791
+FPPROBE near lib=pow_1.5_power n=1024 value=4503599627370496*2^-37 int=32768
+FPPROBE near lib=pow_1.5_power n=1089 value=4939143670923264*2^-37 int=35937
+FPPROBE near lib=pow_1.5_power n=1156 value=5401900627263488*2^-37 int=39304
+FPPROBE near lib=pow_1.5_power n=1225 value=5892695130112000*2^-37 int=42875
+FPPROBE near lib=pow_1.5_power n=1296 value=6412351813189632*2^-37 int=46656
+FPPROBE near lib=pow_1.5_power n=1369 value=6961695310217216*2^-37 int=50653
+FPPROBE near lib=pow_1.5_power n=1444 value=7541550254915584*2^-37 int=54872
+FPPROBE near lib=pow_1.5_power n=1521 value=8152741281005568*2^-37 int=59319
+FPPROBE near lib=pow_1.5_power n=1600 value=8796093022208000*2^-37 int=64000
+FPPROBE near lib=pow_1.5_power n=1681 value=4736215056121856*2^-36 int=68921
+FPPROBE lib=pow_1.5_power count=2000 bits=1169719380 ints=1388292649 nearWhole=43
+FPPROBE lib=pow_1.45_ranged count=2000 bits=719716362 ints=1339786243 nearWhole=0
+FPPROBE near lib=pow_2.8_citypower n=32 value=9007199254740986*2^-39 int=16383
+FPPROBE lib=pow_2.8_citypower count=80 bits=394909546 ints=613084119 nearWhole=1
+FPPROBE lib=pow_1.8f_growth count=200 bits=701823549 ints=809984388 nearWhole=0
+FPPROBE lib=pow_1.7f_policy count=5000 bits=1287363545 ints=229618905 nearWhole=0
+FPPROBE lib=pow_1.1f_buyout count=20000 bits=358536085 ints=1057686982 nearWhole=0
+FPPROBE lib=pow_1.01f_gift count=5000 bits=1934468317 ints=82970557 nearWhole=0
+FPPROBE near lib=pow_0.3_moves n=100 value=4503599627370496*2^-52 int=1
+FPPROBE lib=pow_0.3_moves count=100 bits=1394384470 ints=144048659 nearWhole=1
+FPPROBE near lib=sqrt n=4 value=4503599627370496*2^-51 int=2
+FPPROBE near lib=sqrt n=9 value=6755399441055744*2^-51 int=3
+FPPROBE near lib=sqrt n=16 value=4503599627370496*2^-50 int=4
+FPPROBE near lib=sqrt n=25 value=5629499534213120*2^-50 int=5
+FPPROBE near lib=sqrt n=36 value=6755399441055744*2^-50 int=6
+FPPROBE near lib=sqrt n=49 value=7881299347898368*2^-50 int=7
+FPPROBE near lib=sqrt n=64 value=4503599627370496*2^-49 int=8
+FPPROBE near lib=sqrt n=81 value=5066549580791808*2^-49 int=9
+FPPROBE near lib=sqrt n=100 value=5629499534213120*2^-49 int=10
+FPPROBE near lib=sqrt n=121 value=6192449487634432*2^-49 int=11
+FPPROBE near lib=sqrt n=144 value=6755399441055744*2^-49 int=12
+FPPROBE near lib=sqrt n=169 value=7318349394477056*2^-49 int=13
+FPPROBE near lib=sqrt n=196 value=7881299347898368*2^-49 int=14
+FPPROBE near lib=sqrt n=225 value=8444249301319680*2^-49 int=15
+FPPROBE near lib=sqrt n=256 value=4503599627370496*2^-48 int=16
+FPPROBE near lib=sqrt n=289 value=4785074604081152*2^-48 int=17
+FPPROBE near lib=sqrt n=324 value=5066549580791808*2^-48 int=18
+FPPROBE near lib=sqrt n=361 value=5348024557502464*2^-48 int=19
+FPPROBE near lib=sqrt n=400 value=5629499534213120*2^-48 int=20
+FPPROBE near lib=sqrt n=441 value=5910974510923776*2^-48 int=21
+FPPROBE near lib=sqrt n=484 value=6192449487634432*2^-48 int=22
+FPPROBE near lib=sqrt n=529 value=6473924464345088*2^-48 int=23
+FPPROBE near lib=sqrt n=576 value=6755399441055744*2^-48 int=24
+FPPROBE near lib=sqrt n=625 value=7036874417766400*2^-48 int=25
+FPPROBE near lib=sqrt n=676 value=7318349394477056*2^-48 int=26
+FPPROBE near lib=sqrt n=729 value=7599824371187712*2^-48 int=27
+FPPROBE near lib=sqrt n=784 value=7881299347898368*2^-48 int=28
+FPPROBE near lib=sqrt n=841 value=8162774324609024*2^-48 int=29
+FPPROBE near lib=sqrt n=900 value=8444249301319680*2^-48 int=30
+FPPROBE near lib=sqrt n=961 value=8725724278030336*2^-48 int=31
+FPPROBE near lib=sqrt n=1024 value=4503599627370496*2^-47 int=32
+FPPROBE near lib=sqrt n=1089 value=4644337115725824*2^-47 int=33
+FPPROBE near lib=sqrt n=1156 value=4785074604081152*2^-47 int=34
+FPPROBE near lib=sqrt n=1225 value=4925812092436480*2^-47 int=35
+FPPROBE near lib=sqrt n=1296 value=5066549580791808*2^-47 int=36
+FPPROBE near lib=sqrt n=1369 value=5207287069147136*2^-47 int=37
+FPPROBE near lib=sqrt n=1444 value=5348024557502464*2^-47 int=38
+FPPROBE near lib=sqrt n=1521 value=5488762045857792*2^-47 int=39
+FPPROBE near lib=sqrt n=1600 value=5629499534213120*2^-47 int=40
+FPPROBE near lib=sqrt n=1681 value=5770237022568448*2^-47 int=41
+FPPROBE lib=sqrt count=50000 bits=152801420 ints=1414086714 nearWhole=222
+FPPROBE near lib=log n=2 value=0*2^-53 int=0
+FPPROBE lib=log count=200 bits=824253085 ints=542751597 nearWhole=1
+FPPROBE near lib=log10 n=4 value=0*2^-53 int=0
+FPPROBE near lib=log10 n=40 value=4503599627370496*2^-52 int=1
+FPPROBE near lib=log10 n=400 value=4503599627370496*2^-51 int=2
+FPPROBE near lib=log10 n=4000 value=6755399441055744*2^-51 int=3
+FPPROBE lib=log10 count=8000 bits=600382410 ints=1197916527 nearWhole=4
+FPPROBE near lib=atan2 n=203 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=240 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=277 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=314 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=351 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=573 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=610 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=647 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=684 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=721 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=980 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1017 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1054 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1091 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1128 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1350 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1387 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1424 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1461 value=0*2^-53 int=0
+FPPROBE near lib=atan2 n=1498 value=0*2^-53 int=0
+FPPROBE lib=atan2 count=1500 bits=1026255418 ints=1000720020 nearWhole=20
+FPPROBE lib=combat_chain count=12880 bits=1152549476 ints=395498524
+CIV51PACK id=4e282df2e69a data=true on=syncprobe,floatprobe,turnsremaining off= difficulty=3
+SYNCPROBE turn=1 player=29 units=1:217397999 cities=1:59630970 treasury=1462255207
+FPPROBE mode where=turn p24=1 p53=0 roundedOnce=1
+FPPROBE engine=combat_damage variant=1 count=14161 hash=1125303877
+FPPROBE engine=combat_damage variant=2 count=14161 hash=1262582154
+FPPROBE engine=combat_damage variant=3 count=14161 hash=1262582154
+FPPROBE engine=gold_gift player=0 hash=382617811
+SYNCPROBE turn=1 player=8 units=9:233727811 cities=3:828720961 treasury=1864985912
+FPPROBE derived turn=1 player=8 costs=728079131 cities=989509973 units=1948452396
+SYNCPROBE turn=1 player=10 units=11:843370176 cities=1:212306515 treasury=1069898865
+FPPROBE derived turn=1 player=10 costs=728082009 cities=993241316 units=220407583
+SYNCPROBE turn=1 player=25 units=1:228301505 cities=1:78108449 treasury=1462255300
+SYNCPROBE turn=1 player=22 units=1:224190347 cities=1:516345622 treasury=1462255300
+SYNCPROBE turn=1 player=5 units=4:1797427467 cities=8:1033526418 treasury=1636261404
+FPPROBE derived turn=1 player=5 costs=729865645 cities=1883715001 units=1089733995
+SYNCPROBE turn=1 player=26 units=1:223773273 cities=1:547384904 treasury=1462255300
+SYNCPROBE turn=1 player=11 units=13:305035889 cities=7:997899171 treasury=843256075
+FPPROBE derived turn=1 player=11 costs=729720534 cities=1619744411 units=538414002
+SYNCPROBE turn=1 player=6 units=8:1312174684 cities=3:664495610 treasury=1177004738
+FPPROBE derived turn=1 player=6 costs=728079131 cities=1677875442 units=1903846730
+SYNCPROBE turn=1 player=9 units=7:697970069 cities=1:161746289 treasury=1727477464
+FPPROBE derived turn=1 player=9 costs=728080087 cities=993241028 units=1709514682
+SYNCPROBE turn=1 player=4 units=5:1927975261 cities=3:1382821879 treasury=1239601755
+FPPROBE derived turn=1 player=4 costs=728674951 cities=271321775 units=520427917
+SYNCPROBE turn=1 player=2 units=9:230884658 cities=6:90170383 treasury=928550651
+FPPROBE derived turn=1 player=2 costs=729421658 cities=2130109928 units=1432946553
+SYNCPROBE turn=1 player=7 units=8:340929606 cities=3:1957239048 treasury=1663688370
+FPPROBE derived turn=1 player=7 costs=728079131 cities=406605267 units=348447285
+SYNCPROBE turn=1 player=27 units=1:241379754 cities=1:1626133678 treasury=1977282696
+SYNCPROBE turn=1 player=23 units=1:1936223976 cities=1:2010226038 treasury=1604806566
+SYNCPROBE turn=1 player=31 units=1:213852870 cities=1:1436482590 treasury=344826352
+SYNCPROBE turn=1 player=3 units=12:2035560325 cities=2:847261377 treasury=1729571243
+FPPROBE derived turn=1 player=3 costs=728379919 cities=460457972 units=1712872564
+SYNCPROBE turn=1 player=30 units=1:1930474313 cities=1:715329059 treasury=2119834489
+SYNCPROBE turn=1 player=28 units=1:209950249 cities=1:1231973064 treasury=717302730
+SYNCPROBE turn=1 player=24 units=1:231816843 cities=1:864447971 treasury=1462255300
+SYNCPROBE turn=1 player=63 units=12:1767585789 cities=0:7 treasury=1462254245 map=284108406
+SYNCPROBE turn=1 player=0 units=7:1296517281 cities=1:1585988571 treasury=693848050
+FPPROBE derived turn=1 player=0 costs=728973817 cities=993241028 units=1392344166
+SYNCPROBE turn=1 player=1 units=16:1276239651 cities=2:1525219692 treasury=1182331776
+FPPROBE derived turn=1 player=1 costs=729276532 cities=390357216 units=492001615
+SYNCPROBE turn=2 player=5 units=4:474629896 cities=8:1805523951 treasury=633081622
+FPPROBE derived turn=2 player=5 costs=729865645 cities=1883715001 units=1089733995
+SYNCPROBE turn=2 player=24 units=1:232710573 cities=1:1167720444 treasury=202275334
+SYNCPROBE turn=2 player=11 units=15:723681937 cities=7:316597185 treasury=1360083740
+FPPROBE derived turn=2 player=11 costs=729721495 cities=1200201666 units=403507236
+SYNCPROBE turn=2 player=3 units=12:862206959 cities=2:1257901116 treasury=1215160594
+FPPROBE derived turn=2 player=3 costs=728379919 cities=460458652 units=1712872564
+SYNCPROBE turn=2 player=22 units=1:225143659 cities=1:816341085 treasury=202275334
+SYNCPROBE turn=2 player=25 units=1:228271714 cities=1:836587402 treasury=202275334
+SYNCPROBE turn=2 player=10 units=11:1654339496 cities=1:1155489668 treasury=1440899111
+FPPROBE derived turn=2 player=10 costs=728082009 cities=993241316 units=220407583
+SYNCPROBE turn=2 player=29 units=1:216474478 cities=1:188030273 treasury=1462255207
+SYNCPROBE turn=2 player=23 units=1:1936164394 cities=1:548531242 treasury=487377711
+SYNCPROBE turn=2 player=4 units=6:803633981 cities=3:1552916241 treasury=2042425530
+FPPROBE derived turn=2 player=4 costs=728674951 cities=351178608 units=1947022443
+SYNCPROBE turn=2 player=2 units=9:148851584 cities=6:335646278 treasury=1420319013
+FPPROBE derived turn=2 player=2 costs=729421658 cities=489623200 units=1432946553
+SYNCPROBE turn=2 player=27 units=1:242362857 cities=1:2015204231 treasury=344826445
+SYNCPROBE turn=2 player=30 units=1:1932291564 cities=1:1665066170 treasury=629929349
+SYNCPROBE turn=2 player=28 units=1:209980040 cities=1:1723226747 treasury=2119833807
+SYNCPROBE turn=2 player=26 units=1:225650106 cities=1:1678549267 treasury=202275334
+SYNCPROBE turn=2 player=9 units=8:502054029 cities=1:194516482 treasury=638985653
+FPPROBE derived turn=2 player=9 costs=728080087 cities=993241028 units=50619757
+SYNCPROBE turn=2 player=8 units=9:1204829029 cities=3:1417824684 treasury=488129211
+FPPROBE derived turn=2 player=8 costs=728079131 cities=1049108246 units=1948452396
+SYNCPROBE turn=2 player=6 units=8:1998288955 cities=3:2137052946 treasury=87038004
+FPPROBE derived turn=2 player=6 costs=728079131 cities=1930727341 units=1903846730
+SYNCPROBE turn=2 player=7 units=8:1693014449 cities=3:470829374 treasury=1947917040
+FPPROBE derived turn=2 player=7 costs=728079131 cities=347007674 units=348447285
+SYNCPROBE turn=2 player=63 units=13:1758564988 cities=0:7 treasury=1462254245 map=203491448
+SYNCPROBE turn=2 player=31 units=1:212988931 cities=1:1457336383 treasury=1374881144
+SYNCPROBE turn=2 player=0 units=5:458421428 cities=3:1964213662 treasury=695035695
+FPPROBE derived turn=2 player=0 costs=729568681 cities=989509973 units=1366618611
+SYNCPROBE turn=2 player=1 units=13:172413845 cities=3:1482235406 treasury=1097636649
+FPPROBE derived turn=2 player=1 costs=729573486 cities=2034239793 units=818453510
+SYNCPROBE turn=3 player=2 units=9:1406285763 cities=6:1319754899 treasury=1397059979
+FPPROBE derived turn=3 player=2 costs=729421658 cities=42224554 units=1432946553
+SYNCPROBE turn=3 player=22 units=1:226067180 cities=1:1116336548 treasury=202275334
+SYNCPROBE turn=3 player=5 units=5:1125508263 cities=8:237173077 treasury=144929484
+FPPROBE derived turn=3 player=5 costs=729866606 cities=1452526230 units=1441833416
+SYNCPROBE turn=3 player=28 units=1:210009831 cities=1:66996783 treasury=1374881237
+SYNCPROBE turn=3 player=9 units=8:1803814462 cities=1:227286675 treasury=2070454053
+FPPROBE derived turn=3 player=9 costs=728081048 cities=993241028 units=51215577
+SYNCPROBE turn=3 player=23 units=1:1936223976 cities=1:1234320093 treasury=629928822
+SYNCPROBE turn=3 player=30 units=1:1930474313 cities=1:467319634 treasury=1287507856
+SYNCPROBE turn=3 player=29 units=1:216534060 cities=1:316429576 treasury=1462255207
+SYNCPROBE turn=3 player=10 units=11:1949284180 cities=1:471518192 treasury=1384246148
+FPPROBE derived turn=3 player=10 costs=728082009 cities=993248083 units=220407583
+SYNCPROBE turn=3 player=24 units=1:232770155 cities=1:1470992917 treasury=202275334
+SYNCPROBE turn=3 player=3 units=12:1630337460 cities=2:1496944696 treasury=1960729911
+FPPROBE derived turn=3 player=3 costs=728380880 cities=460457972 units=1712872564
+SYNCPROBE turn=3 player=63 units=14:1518086569 cities=0:7 treasury=1462254245 map=1787023617
+SYNCPROBE turn=3 player=8 units=9:30658082 cities=3:1707882695 treasury=1686409521
+FPPROBE derived turn=3 player=8 costs=728080092 cities=274756914 units=1948452396
+SYNCPROBE turn=3 player=4 units=7:657597558 cities=3:1461549530 treasury=1957745624
+FPPROBE derived turn=3 player=4 costs=728675912 cities=271321775 units=662311496
+SYNCPROBE turn=3 player=11 units=17:867342643 cities=7:888029910 treasury=989407848
+FPPROBE derived turn=3 player=11 costs=729722456 cities=380525485 units=1730812149
+SYNCPROBE turn=3 player=7 units=8:396737150 cities=3:1447774579 treasury=1859669487
+FPPROBE derived turn=3 player=7 costs=728080092 cities=587943084 units=348447285
+SYNCPROBE turn=3 player=25 units=1:229195235 cities=1:1595066355 treasury=202275334
+SYNCPROBE turn=3 player=26 units=1:225679897 cities=1:662229983 treasury=202275334
+SYNCPROBE turn=3 player=6 units=9:177082535 cities=3:981213832 treasury=169677080
+FPPROBE derived turn=3 player=6 costs=728080092 cities=1930727341 units=2120124243
+SYNCPROBE turn=3 player=31 units=1:212124992 cities=1:1478190176 treasury=257452289
+SYNCPROBE turn=3 player=27 units=1:242392648 cities=1:256791137 treasury=859853841
+SYNCPROBE turn=3 player=0 units=5:458421428 cities=3:705408190 treasury=696225076
+FPPROBE derived turn=3 player=0 costs=729569642 cities=1113627120 units=1366618611
+SYNCPROBE turn=3 player=1 units=13:1424195178 cities=3:1344920740 treasury=1385416753
+FPPROBE derived turn=3 player=1 costs=729574447 cities=1500903277 units=818453510

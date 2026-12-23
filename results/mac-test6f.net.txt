@@ -1,0 +1,2 @@
+   1 Game Random Number Generators are out of sync : local.seed=
+   3 NetRegister : Version=403694 FINAL_RELEASE, My Version=403694 FINAL_RELEASE
