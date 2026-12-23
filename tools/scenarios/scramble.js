@@ -31,6 +31,14 @@ module.exports = {
 
   map: 'RandomAfrica.Civ5Map',
   mapName: 'Scramble for Africa (civ51).Civ5Map',
+  // Loading a scenario replaces the lobby's game options with the map's list,
+  // which names no turn mode. The game then passes the turn along by team
+  // number, starting from the host's team, and hangs waiting for any person on
+  // a lower one. Ask for simultaneous turns instead. The option given up only
+  // affects randomly placed starts, and has a name of the same length.
+  mapPatches: [
+    { find: 'GAMEOPTION_DISABLE_START_BIAS', replace: 'GAMEOPTION_SIMULTANEOUS_TURNS' },
+  ],
 
   // Stock setup screens, copied from the install and patched. The game hides
   // the Load Scenario box in the multiplayer setup and switches scenario
@@ -56,7 +64,7 @@ module.exports = {
         {
           // Fill the slots with the scenario's players after the stock code clears them.
           find: 'PreGame.ResetSlots();',
-          replace: 'PreGame.ResetSlots();\n\tif (PreGame.GetLoadWBScenario()) then UI.ResetScenarioPlayerSlots(true); print("CIV51PACK hosting as scenario"); end -- civ51',
+          replace: 'PreGame.ResetSlots();\n\tif (PreGame.GetLoadWBScenario()) then UI.ResetScenarioPlayerSlots(true); PreGame.SetGameOption("GAMEOPTION_SIMULTANEOUS_TURNS", true); PreGame.SetGameOption("GAMEOPTION_DYNAMIC_TURNS", false); print("CIV51PACK hosting as scenario"); end -- civ51',
         },
       ],
     },

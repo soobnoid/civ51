@@ -290,7 +290,15 @@ function main() {
       fs.writeFileSync(path.join(out, 'gameplay', f.toLowerCase()), scenarioFile(f), 'latin1');
     }
     fs.mkdirSync(path.join(out, 'map'), { recursive: true });
-    fs.copyFileSync(findInsensitive(scenarioDir, scenario.map.toLowerCase()), path.join(out, 'map', scenario.mapName));
+    let map = fs.readFileSync(findInsensitive(scenarioDir, scenario.map.toLowerCase()), 'latin1');
+    for (const patch of scenario.mapPatches || []) {   // the map is binary, so a patch must keep the length
+      if (patch.find.length !== patch.replace.length || map.split(patch.find).length !== 2) {
+        console.error(`${scenario.name}: cannot patch "${patch.find}" in the map.`);
+        process.exit(1);
+      }
+      map = map.replace(patch.find, () => patch.replace);
+    }
+    fs.writeFileSync(path.join(out, 'map', scenario.mapName), map, 'latin1');
   }
   const hook = findInsensitive(exp2, 'gameplay/xml/gameinfo/civ5gameoptions_expansion2.xml');
   if (hook) {
