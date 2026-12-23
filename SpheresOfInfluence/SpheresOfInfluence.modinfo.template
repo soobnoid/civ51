@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="7c1f6c0e-5b0a-4d55-9d0b-3f6a2c8e51a1" version="1">
+  <Properties>
+    <Name>Spheres of Influence</Name>
+    <Stability>Alpha</Stability>
+    <Teaser>Forts claim frontier land beyond your cities.</Teaser>
+    <Description>Forts claim the unowned land around them as frontier: territory inside your borders that no city works. Frontier pays a share of its yields as gold, costs upkeep per fort, is lost if its forts fall, and is absorbed by cities that grow into it. Lua only, no DLL.</Description>
+    <Authors>civ51</Authors>
+    <HideSetupGame>0</HideSetupGame>
+    <AffectsSavedGames>1</AffectsSavedGames>
+    <MinCompatibleSaveVersion>0</MinCompatibleSaveVersion>
+    <SupportsSinglePlayer>1</SupportsSinglePlayer>
+    <SupportsMultiplayer>1</SupportsMultiplayer>
+    <SupportsHotSeat>1</SupportsHotSeat>
+    <SupportsMac>1</SupportsMac>
+    <ReloadAudioSystem>0</ReloadAudioSystem>
+    <ReloadLandmarkSystem>0</ReloadLandmarkSystem>
+    <ReloadStrategicViewSystem>0</ReloadStrategicViewSystem>
+    <ReloadUnitSystem>0</ReloadUnitSystem>
+  </Properties>
+  <Dependencies />
+  <References />
+  <Blocks />
+  <Files>
+    <File md5="{{MD5:SOI_Main.lua}}" import="0">SOI_Main.lua</File>
+    <File md5="{{MD5:SOI_Main.xml}}" import="0">SOI_Main.xml</File>
+  </Files>
+  <Actions />
+  <EntryPoints>
+    <EntryPoint type="InGameUIAddin" file="SOI_Main.xml">
+      <Name>Spheres of Influence</Name>
+      <Description>Spheres of Influence game logic</Description>
+    </EntryPoint>
+  </EntryPoints>
+</Mod>

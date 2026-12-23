@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="2e9b4d37-8a41-4c6f-b1d2-6a0f93c7e4b8" version="1">
+  <Properties>
+    <Name>Sync Probe</Name>
+    <Stability>Alpha</Stability>
+    <Teaser>Logs a fingerprint of the game state every turn.</Teaser>
+    <Description>Prints a fingerprint of each player's units, cities and treasury, and of the map, to Lua.log at the start of every turn. Compare the logs from two machines to find where their games diverge. Changes nothing in the game.</Description>
+    <Authors>civ51</Authors>
+    <HideSetupGame>0</HideSetupGame>
+    <AffectsSavedGames>0</AffectsSavedGames>
+    <MinCompatibleSaveVersion>0</MinCompatibleSaveVersion>
+    <SupportsSinglePlayer>1</SupportsSinglePlayer>
+    <SupportsMultiplayer>1</SupportsMultiplayer>
+    <SupportsHotSeat>1</SupportsHotSeat>
+    <SupportsMac>1</SupportsMac>
+    <ReloadAudioSystem>0</ReloadAudioSystem>
+    <ReloadLandmarkSystem>0</ReloadLandmarkSystem>
+    <ReloadStrategicViewSystem>0</ReloadStrategicViewSystem>
+    <ReloadUnitSystem>0</ReloadUnitSystem>
+  </Properties>
+  <Dependencies />
+  <References />
+  <Blocks />
+  <Files>
+    <File md5="{{MD5:SyncProbe.lua}}" import="0">SyncProbe.lua</File>
+    <File md5="{{MD5:SyncProbe.xml}}" import="0">SyncProbe.xml</File>
+    <File md5="{{MD5:FloatProbe.lua}}" import="0">FloatProbe.lua</File>
+    <File md5="{{MD5:FloatProbe.xml}}" import="0">FloatProbe.xml</File>
+  </Files>
+  <Actions />
+  <EntryPoints>
+    <EntryPoint type="InGameUIAddin" file="SyncProbe.xml">
+      <Name>Sync Probe</Name>
+      <Description>Logs game state fingerprints</Description>
+    </EntryPoint>
+    <EntryPoint type="InGameUIAddin" file="FloatProbe.xml">
+      <Name>Float Probe</Name>
+      <Description>Logs floating-point measurements</Description>
+    </EntryPoint>
+  </EntryPoints>
+</Mod>

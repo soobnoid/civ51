@@ -1,0 +1,9 @@
+{
+  "name": "civ51-tools",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Measurement tools for comparing Civ V builds across platforms",
+  "dependencies": {
+    "capstone-wasm": "^1.0.3"
+  }
+}

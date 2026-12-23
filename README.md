@@ -1,0 +1,178 @@
+# civ51
+
+Mods for Civilization V: Brave New World that work in live multiplayer across Windows, Linux and Mac.
+
+Everything here is Lua, XML or SQL. Nothing uses a custom game-core DLL, because those only load on Windows.
+
+See [MAC_TESTING.md](MAC_TESTING.md) for the test procedure on a Mac.
+
+## Status
+
+| Piece | State |
+| --- | --- |
+| Spheres of Influence (frontier borders) | First version written. Not yet run in the game. |
+| Multiplayer scenarios | Not started. Scramble for Africa is the first target. |
+| Cross-platform play, Windows and Linux | Relies on [MPPatch](https://github.com/Lymia/MPPatch). Not yet tested by us. |
+| Cross-platform play, native Mac | Cause of the block found; fix untested. See "The Mac version gate". |
+
+## Install
+
+```
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+On macOS and Linux run `./install.sh` instead.
+
+This copies the mod into `Documents\My Games\Sid Meier's Civilization 5\MODS`. Enable it in the game's Mods menu. For multiplayer, every player needs the same mod files and MPPatch.
+
+## Spheres of Influence
+
+A frontier tile is land inside your borders that no city works. It is how the mod models marches, krais, military frontiers and unorganised territory: land a state claims and garrisons before it settles it.
+
+Current rules, in [SpheresOfInfluence/SOI_Main.lua](SpheresOfInfluence/SOI_Main.lua):
+
+- A fort claims the unowned land within 2 tiles as frontier. You can build a fort on unclaimed land, or garrison an abandoned one.
+- Frontier pays 25% of its tile yields as gold. Each frontier fort costs 1 gold per turn.
+- Frontier with no intact fort in range is lost.
+- Cities absorb frontier: tiles next to a city at once, then one more tile within 3 of each city every 5 turns.
+
+Known limits:
+
+- Scenario maps that start with owned tiles belonging to no city will lose those tiles on turn one. Scramble for Africa does this, so do not combine the two yet.
+- The AI does not know the system exists. It only gains frontier from forts it happens to build.
+
+### Rules for multiplayer-safe Lua
+
+Every client runs the same Lua and must reach the same result.
+
+- Change game state only inside `GameEvents` handlers.
+- Never use `math.random` or `Modding.OpenSaveData`. Keep no state in Lua between turns; derive it from the map.
+- Visit plots in plot-index order.
+- Use `Game.GetActivePlayer()` only to decide what to show on screen.
+- A button cannot change game state directly. Route player choices through something the game already syncs, such as buying a unit or finishing a worker build.
+
+## Sync Probe
+
+[SyncProbe/SyncProbe.lua](SyncProbe/SyncProbe.lua) prints a fingerprint of the game state to `Lua.log` at the start of every player's turn. It changes nothing in the game.
+
+To compare two machines:
+
+1. Enable logging on both (`LoggingEnabled = 1` in `config.ini`).
+2. Load the same save on both with Sync Probe enabled.
+3. End the same number of turns on each, doing nothing else.
+4. Compare the `SYNCPROBE` lines of the two `Lua.log` files. The first line that differs names the turn, the player and the kind of state that diverged.
+
+Run it twice on one machine first. If those two logs differ, the game is not repeatable from a save and the comparison across machines means nothing.
+
+This is how to test whether the 64-bit Mac build computes the same game as the 32-bit Windows build, without needing the two to connect.
+
+### Float Probe
+
+The same mod also loads [SyncProbe/FloatProbe.lua](SyncProbe/FloatProbe.lua), which prints `FPPROBE` lines:
+
+| Lines | What they measure | Needs the same save? |
+| --- | --- | --- |
+| `mode` | How arithmetic is rounded, at load and inside a game turn | No |
+| `lib` | `pow`, `log`, `sqrt` and the combat formula over the arguments the game uses | No |
+| `near` | Results that sit next to a whole number, where truncation can flip | No |
+| `engine` | The game's own compiled combat and gold-gift formulas | No |
+| `derived` | Costs and thresholds of the current game | Yes |
+
+Run it on the stock game without MPPatch, which replaces the Lua engine on Windows and Linux. Starting any game and ending one turn is enough for everything except `derived`.
+
+### Tools
+
+In [tools/](tools/), after `npm install` there:
+
+- `node compare-logs.js <Lua.log A> <Lua.log B>` prints every probe line that differs between two machines.
+- `node fpcensus.js <binary>` counts x87 and SSE floating-point instructions in a Windows, Linux or Mac game binary.
+
+### Census results (Brave New World game core, 22 Dec 2026)
+
+| Build | Bits | x87 arithmetic | SSE arithmetic | Kind |
+| --- | --- | --- | --- | --- |
+| Windows | 32 | 385 | 0 | x87 |
+| Linux | 32 | 0 | 372 | SSE |
+| Mac, current | 64 | 39 | 409 | SSE |
+| Mac, legacy (pre-2019) | 32 | 375 | 0 | x87 |
+
+Windows and Linux play together today, so an x87 build and an SSE build already stay in lockstep. The current Mac build is the same kind as Linux. Floating point is therefore unlikely to be what keeps the Mac out.
+
+Other facts from the same binaries:
+
+- The game core is a separate library on every platform (`.dll`, `.so`, `.dylib`), not compiled into the main binary on Linux and Mac.
+- The Linux main binary keeps its symbol names (about 34,000 functions), including `SetActiveDLCandMods`, the function MPPatch hooks. The current Mac main binary is mostly stripped (385 symbols), so hook points there have to be found by matching against the Linux code.
+- Every main binary contains the text `Version mismatch. My Version = `, which marks the code that rejects the Mac.
+- The Linux and Mac game cores import `pow`, `log`, `log10` and `atan2` from the system maths library, so those can be replaced by a preloaded library.
+
+The binaries came from Steam depots 282301 (Linux), 34482 and 235583 (Mac; the `local` branch holds the legacy build).
+
+## Building MPPatch
+
+MPPatch's native code is cross-compiled on Linux for both Linux and Windows; it does not build on Windows directly. Released installers exist for Windows and Linux, so a build is only needed to change MPPatch itself. Two routes from a Windows machine, neither tried yet:
+
+- Fork it on GitHub and let its Actions workflow (`.github/workflows/build_dist.yml`) produce the binaries.
+- Build inside WSL2 in a Fedora distro, following the same steps as that workflow.
+
+## Roadmap
+
+1. Run Spheres of Influence in single player and fix what breaks.
+2. Test a two-player Windows and Linux game with MPPatch.
+3. Frontiersman unit: bought with gold, walks to unclaimed land, is consumed to found an outpost. Replaces forts as the main way to claim.
+4. Frontier that deepens by era, and a late-game step that turns settled frontier into rural land.
+5. Scramble for Africa multiplayer port: a multiplayer start path, and a patched game script with the desync sources removed.
+6. Teach the AI to claim frontier.
+
+## Open work
+
+**Native Mac.** Two separate problems:
+
+- The native Mac build has refused to join Windows and Linux games since it went 64-bit in 2019 ("version mismatch"). This happens with no mods at all. The cause is found; see "The Mac version gate" below. The fix is untested.
+- MPPatch has no Mac port ([issue #85](https://github.com/Lymia/MPPatch/issues/85)). It needs a hook on `SetActiveDLCandMods` in the Mac binary and a way to inject it.
+
+Until both are solved, Mac players run the Windows build through CrossOver or a similar Wine layer.
+
+### The Mac version gate
+
+Found by disassembling the Linux and Mac binaries (22 Dec 2026). Not yet tested on a Mac.
+
+When a player joins, each side sends a `NetRegister` message carrying a build ID string, and the receiver compares it with its own for exact equality. The build ID is the game's build number followed by ` FINAL_RELEASE`.
+
+| Build | Where the build number comes from | Value |
+| --- | --- | --- |
+| Windows | Text in the first parentheses of the executable's FileVersion, `1, 0, 3, 279, (403694) (11/19/2014)` | 403694 |
+| Linux | `FIRAXISBUILDSTRING` in `com.aspyr.civ5xp.version.json` | 403694 |
+| Mac, current | Text in parentheses of `App.WinFileVersionStr` in `AspyrAssets/global/String/App.json`, which expands to `1.0.3.279 (180925)` | 180925 |
+
+The Mac's `Info.plist` still carries `FiraxisBuildString = 403694`, but the 64-bit binary no longer reads it. The legacy 32-bit Mac binary did.
+
+Candidate fix, on the Mac, in `Civilization V.app/Contents/AspyrAssets/global/String/App.json`:
+
+```
+"App.WinFileVersionStr" : "{App.WinFileVersion} (403694)",
+```
+
+Keep a copy of the original file. Steam's "verify integrity" and game updates will restore it.
+
+To check what each side really sends, enable logging and read `net_message_debug.log` for the line `NetRegister : Version=..., My Version=...`.
+
+Still unknown: whether anything else rejects the Mac after this, and whether a 64-bit Mac game stays in sync with 32-bit Windows and Linux. Sync Probe is the tool for the second question.
+
+### 64-bit data layout check
+
+Static comparison of the 32-bit Linux and 64-bit Mac builds (22 Dec 2026). Everything checked is consistent with the 64-bit Mac keeping the 32-bit formats.
+
+- **No raw struct dumps.** The serialiser (`FDataStream`) has its "write any type as raw memory" path disabled in the source. Every value goes through a typed write, so struct padding and pointer size never reach a save or the wire.
+- **Same typed writes on both.** The Linux and Mac game cores import the identical set of 22 `FDataStream` read/write routines.
+- **`unsigned long` stays 4 bytes.** On the 64-bit Mac, `FDataStream::Write(unsigned long)` writes the low 4 bytes and `Read` zero-extends them. `int`, `unsigned int` and `short` write 4, 4 and 2.
+- **The random number generator is 32-bit.** The source declares the seed `unsigned long`; the 64-bit Mac code does the whole step on 32-bit values.
+- **Checksums are 32-bit.** The Mac's `FCRC::Calc` takes `unsigned int` where Linux takes `unsigned long`.
+- **Other interface differences are buffer sizes only** (`size_t` arguments to string and allocation helpers), which never leave the machine.
+
+Not covered: the network message classes inside the main binary, which is stripped on the Mac. They use the same `FDataStream` routines, but their field lists were not compared one by one.
+
+The rough scripts used for this are in [tools/re/](tools/re/).
+
+**Persistent server.** Civ V has a Pitboss mode: a dedicated server holds the game, and players connect and take turns whenever they like. That is the base for a game that is live when people are online and correspondence-style when they are not. To find out: whether the dedicated server loads mods, and whether it runs headless under Wine on a Linux host.
+
+**Correspondence play and snapshots.** Hotseat saves passed between players, as [Play Your Damn Turn](https://github.com/pydt/client) does. Open question: converting a live multiplayer save to a hotseat save and back, so one game can move between modes.
