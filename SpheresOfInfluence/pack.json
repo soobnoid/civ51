@@ -1,0 +1,5 @@
+{
+  "option": "GAMEOPTION_CIV51_SOI",
+  "label": "Spheres of Influence (demo)",
+  "help": "Forts claim the unowned land around them as frontier. Frontier pays a share of its yields as gold, and nearby cities absorb it over time."
+}

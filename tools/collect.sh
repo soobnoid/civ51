@@ -32,7 +32,7 @@ probe="$here/results/$label.probe.txt"
 net="$here/results/$label.net.txt"
 
 if [ -f "$logs/Lua.log" ]; then
-  grep -a -o -E '(FPPROBE|SYNCPROBE) .*' "$logs/Lua.log" | tr -d '\r' > "$probe" || true
+  grep -a -o -E '(FPPROBE|SYNCPROBE|CIV51PACK) .*' "$logs/Lua.log" | tr -d '\r' > "$probe" || true
 else
   : > "$probe"
 fi

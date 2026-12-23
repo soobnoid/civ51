@@ -112,6 +112,35 @@ To undo the change at any time: `tools/mac-build-id.sh restore`. Steam's "verify
 
 Run it twice on the Windows PC first. If those two runs differ from each other, the game does not replay identically from a save and this test proves nothing.
 
+## Test 5: DLC pack (no friend needed)
+
+This checks whether the Mac build loads our scripts from a DLC folder, which is how mods would reach a multiplayer game without MPPatch. It needs Node.js. It adds one folder inside the app bundle and changes no existing file.
+
+1. Disable Sync Probe in the Mods menu if it is still enabled, and quit.
+2. Build and install a pack with only the probe:
+
+   ```
+   node tools/make-dlc.js --only "Sync Probe" --install
+   ```
+
+   If it cannot find the game, pass the Assets folder inside the app bundle: `--game "/path/to/Civilization V.app/Contents/Assets"`. Write down the path that worked.
+
+3. Start the game. If macOS refuses to open it or the main menu looks wrong, write down what you see, run the uninstall command in step 6, and stop here.
+4. Start an ordinary single-player game from the main menu, not from the Mods menu. End one turn, then quit.
+5. Collect:
+
+   ```
+   tools/collect.sh mac-test5
+   ```
+
+   The pack works if `results/mac-test5.probe.txt` has a `CIV51PACK` line and probe lines in it. An empty file means the game did not load the pack. The `CIV51PACK` line also shows the pack ID, which should match the one the build printed on the Windows PC.
+
+6. Remove the pack:
+
+   ```
+   node tools/make-dlc.js --uninstall
+   ```
+
 ## What to send back
 
 Commit the `results/` folder and push:

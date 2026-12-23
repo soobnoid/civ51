@@ -13,6 +13,7 @@ See [MAC_TESTING.md](MAC_TESTING.md) for the test procedure on a Mac.
 | Spheres of Influence (frontier borders) | First version written. Not yet run in the game. |
 | Multiplayer scenarios | Not started. Scramble for Africa is the first target. |
 | Cross-platform play, Windows and Linux | Relies on [MPPatch](https://github.com/Lymia/MPPatch). Not yet tested by us. |
+| Mods in multiplayer without MPPatch (DLC pack) | Loads and runs in single player on Windows. Multiplayer, Linux and Mac untested. See "DLC pack". |
 | Cross-platform play, native Mac | Cause of the block found; fix untested. See "The Mac version gate". |
 
 ## Install
@@ -23,7 +24,44 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 On macOS and Linux run `./install.sh` instead.
 
-This copies the mod into `Documents\My Games\Sid Meier's Civilization 5\MODS`. Enable it in the game's Mods menu. For multiplayer, every player needs the same mod files and MPPatch.
+This copies the mod into `Documents\My Games\Sid Meier's Civilization 5\MODS`. Enable it in the game's Mods menu. For multiplayer, every player needs the same mod files and either MPPatch or the DLC pack below.
+
+## DLC pack
+
+The game only loads mods from the Mods menu in single player. It loads everything in its DLC folder in every game, multiplayer included, on every platform. So the second way to install is to package the mods as a DLC folder. This needs no MPPatch and no patched binary, which is why it is the route for native Mac. It is also simpler for friends: one folder to copy, nothing to enable.
+
+```
+node tools/make-dlc.js              build dist/mp_civ51
+node tools/make-dlc.js --install    build, then copy it into the game's DLC folder
+node tools/make-dlc.js --uninstall  remove it again
+```
+
+`--game <Assets folder>` names the game if it is not found. `--only "Sync Probe"` packs one mod.
+
+How it works:
+
+- The pack's manifest (`mp_civ51.civ5pkg`) reuses Brave New World's Steam app ID and key and has a higher priority than the expansion. The existing [MP ModsPack](https://github.com/Gedemon/Civ5-MultiPlayer-ModsPack-Maker) packs do the same.
+- The pack holds a copy of the expansion's `InGame.lua` with a few lines added that load our scripts. The copy is made from your own install when you build. It is not in this repo.
+- A script that is also enabled in the Mods menu is loaded once, not twice.
+- All file names are lower case, because the Linux build is case sensitive.
+
+**Optional mods.** A mod folder may hold a `pack.json` naming a game option. The pack then adds that option to the setup screens (Advanced Setup in single player, the host's options in the multiplayer lobby), off by default, and loads the mod only in games where it is ticked. Spheres of Influence is packed this way, as "Spheres of Influence (demo)". A mod without `pack.json`, such as Sync Probe, runs in every game.
+
+**Database changes** (new units, buildings, text) are packed too. They are appended to a copy of the Mongolia DLC's unit file, which the pack overrides by name, so they need the Mongolia DLC enabled in the game setup. Optional mods rely on this as well. A data file listed in the pack's own manifest is ignored by the game.
+
+The pack prints one line to `Lua.log` at the start of each game: `CIV51PACK id=... data=true on=... off=...`, giving the pack ID, whether its database rows loaded, and which scripts are on and off. `Database.log` shows any error in the packed XML.
+
+Tested so far (Windows, single player): the game loads the pack, runs its scripts, and reads its database rows. Not yet tested: the game option, Spheres of Influence itself, multiplayer, Linux, Mac.
+
+Limits:
+
+
+- Every player needs an identical pack. The same repo commit and game version always build the same pack, so each player can build their own, or one player can build it and send the folder privately. The build prints a pack ID and the game prints the same ID to `Lua.log` (`CIV51PACK id=...`); matching IDs mean matching packs. The built pack contains copies of game files, so it must not go in this repo or any public download.
+- The pack is active in every game, single player too, until it is removed. Remove it before playing with people who do not have it.
+- It replaces `InGame.lua`, so it conflicts with any other mod or pack that does (other MP ModsPacks, for example).
+- Database changes must be XML files named in `<UpdateDatabase>` in the mod's `.modinfo.template`. SQL files are refused.
+- Steam's "verify integrity of game files" should leave the folder alone (it normally ignores files it does not know), so use `--uninstall` to remove it.
+- On the Mac the DLC folder is inside the app bundle. The packer tries `Civilization V.app/Contents/Assets` and `Contents/Home/Assets`; neither is confirmed on a current install.
 
 ## Spheres of Influence
 
@@ -85,6 +123,7 @@ Run it on the stock game without MPPatch, which replaces the Lua engine on Windo
 In [tools/](tools/), after `npm install` there:
 
 - `node compare-logs.js <Lua.log A> <Lua.log B>` prints every probe line that differs between two machines.
+- `node make-dlc.js` builds the DLC pack (see "DLC pack"). It needs no `npm install`.
 - `node fpcensus.js <binary>` counts x87 and SSE floating-point instructions in a Windows, Linux or Mac game binary.
 
 ### Census results (Brave New World game core, 22 Dec 2026)
@@ -117,7 +156,7 @@ MPPatch's native code is cross-compiled on Linux for both Linux and Windows; it 
 ## Roadmap
 
 1. Run Spheres of Influence in single player and fix what breaks.
-2. Test a two-player Windows and Linux game with MPPatch.
+2. Test a two-player Windows and Linux game, once with MPPatch and once with the DLC pack.
 3. Frontiersman unit: bought with gold, walks to unclaimed land, is consumed to found an outpost. Replaces forts as the main way to claim.
 4. Frontier that deepens by era, and a late-game step that turns settled frontier into rural land.
 5. Scramble for Africa multiplayer port: a multiplayer start path, and a patched game script with the desync sources removed.
@@ -128,7 +167,7 @@ MPPatch's native code is cross-compiled on Linux for both Linux and Windows; it 
 **Native Mac.** Two separate problems:
 
 - The native Mac build has refused to join Windows and Linux games since it went 64-bit in 2019 ("version mismatch"). This happens with no mods at all. The cause is found; see "The Mac version gate" below. The fix is untested.
-- MPPatch has no Mac port ([issue #85](https://github.com/Lymia/MPPatch/issues/85)). It needs a hook on `SetActiveDLCandMods` in the Mac binary and a way to inject it.
+- MPPatch has no Mac port ([issue #85](https://github.com/Lymia/MPPatch/issues/85)). The DLC pack avoids the need for one, if it loads on the Mac as it is reported to.
 
 Until both are solved, Mac players run the Windows build through CrossOver or a similar Wine layer.
 
