@@ -86,6 +86,7 @@ Every client runs the same Lua and must reach the same result.
 - Change game state only inside `GameEvents` handlers.
 - Never use `math.random` or `Modding.OpenSaveData`. Keep no state in Lua between turns; derive it from the map.
 - Visit plots in plot-index order.
+- Never pass a fraction to a game function that takes a whole number. Use `math.floor` first. The 64-bit Mac build cuts the fraction off; the mismatches seen in Scramble for Africa indicate that 32-bit Windows rounds it.
 - Use `Game.GetActivePlayer()` only to decide what to show on screen.
 - A button cannot change game state directly. Route player choices through something the game already syncs, such as buying a unit or finishing a worker build.
 

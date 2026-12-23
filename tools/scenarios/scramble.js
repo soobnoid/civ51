@@ -202,7 +202,23 @@ function UpdateDisplay()
         replace: '<Replace $1</Replace>',
       },
     ],
+    // When a script hands the game a fraction where it wants a whole number, the
+    // 32-bit builds round it and the 64-bit Mac build cuts it off. These patches
+    // make the scripts choose the whole number themselves.
+    'PostProcessAfrica.lua': [
+      // Placed two natural wonders differently, so the maps did not match.
+      { find: 'local iVictoriaX = iW * (fLakeVictoriaLong - fFarWestLong) / fEastWestExtent;',
+        replace: 'local iVictoriaX = math.floor(iW * (fLakeVictoriaLong - fFarWestLong) / fEastWestExtent + 0.5);' },
+      { find: 'local iVictoriaY = iH * (fLakeVictoriaLat - fFarSouthLat) / fNorthSouthExtent;',
+        replace: 'local iVictoriaY = math.floor(iH * (fLakeVictoriaLat - fFarSouthLat) / fNorthSouthExtent + 0.5);' },
+      { find: 'local iKilimanjaroX = iW * (fKilimanjaroLong - fFarWestLong) / fEastWestExtent;',
+        replace: 'local iKilimanjaroX = math.floor(iW * (fKilimanjaroLong - fFarWestLong) / fEastWestExtent + 0.5);' },
+      { find: 'local iKilimanjaroY = iH * (fKilimanjaroLat - fFarSouthLat) / fNorthSouthExtent;',
+        replace: 'local iKilimanjaroY = math.floor(iH * (fKilimanjaroLat - fFarSouthLat) / fNorthSouthExtent + 0.5);' },
+    ],
     'TurnsRemaining.lua': [
+      { find: 'pPlayer:GetLifetimeGrossGold() / iLifetimeGoldPerVP;', replace: 'math.floor(pPlayer:GetLifetimeGrossGold() / iLifetimeGoldPerVP);' },
+      { find: 'pPlayer:GetLastTurnLifetimeCulture() / iLifetimeCulturePerVP;', replace: 'math.floor(pPlayer:GetLastTurnLifetimeCulture() / iLifetimeCulturePerVP);' },
       {
         // math.random gives each machine a different number. Game.Rand is the synchronised generator.
         find: 'math.random() > (1 - .05 * iNaturalWonders)',
