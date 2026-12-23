@@ -65,17 +65,72 @@ module.exports = {
       from: 'ui/frontend/multiplayer/stagingroom.lua',
       patches: [
         {
-          // The host does not send the "load as scenario" setting, so without
-          // this a joining player gets the bare map: no cities, stock units.
+          // Three things the host does not send, or the lobby does not do:
           //
-          // The map decides which civ each slot plays, but the lobby leaves
-          // the slots on random, so the launch picks unrelated leaders that
-          // then stay. Show and use the map's civ for each slot. Each player
-          // sets their own slot; the host also sets those with no human.
+          // 1. The "load as scenario" setting. Without it a joining player
+          //    gets the bare map: no cities, stock units.
+          // 2. The table saying which of the map's players sits in which lobby
+          //    slot. The game never fills it in on a joining machine, and all
+          //    zeros is not "unchanged": it shifts every civ by one, so the
+          //    machines disagree about who owns what.
+          // 3. Civs for slots left on random. The launch would pick unrelated
+          //    leaders, which then stay.
+          //
+          // So every machine works out the same seating from the civs shown
+          // in the lobby. Each of the map's civs is used exactly once: picking
+          // one the computer has swaps the two, and one another person has is
+          // refused. Each player sets their own slot; the host sets the rest.
           find: 'function UpdateDisplay()',
-          replace: `-- civ51: play this pack's map as a scenario on every machine.
-local g_civ51Roster = { "BRAZIL", "ENGLAND", "FRANCE", "GERMANY", "ROME", "PORTUGAL", "EGYPT", "MOROCCO", "OTTOMAN", "AMERICA", "ETHIOPIA", "ZULU" };
+          replace: `-- civ51: play this pack's map as a scenario, seated the same way on every machine.
+local g_civ51Roster = { "BRAZIL", "ENGLAND", "FRANCE", "GERMANY", "ROME", "PORTUGAL", "EGYPT", "MOROCCO", "OTTOMAN", "AMERICA", "ETHIOPIA", "ZULU" }; -- the map's order
+local g_civ51Seats = {}; -- slot -> roster index, as last worked out
 local g_civ51Busy = false; -- the setters below refresh this screen, which calls back here
+
+-- Gives each slot one roster entry. Who keeps a civ claimed twice: people before
+-- the computer; among people the lowest slot, so that every machine agrees;
+-- among computers the new choice.
+function Civ51Seating()
+	local civToIndex, civs = {}, {};
+	for i, name in ipairs(g_civ51Roster) do
+		local civ = GameInfo.Civilizations["CIVILIZATION_" .. name];
+		if (civ == nil) then return nil; end
+		civs[i] = civ.ID;
+		civToIndex[civ.ID] = i;
+	end
+	local seats, taken = {}, {};
+	local function claim(bHuman, bChanged)
+		for i = 1, #civs do
+			local slot = i - 1;
+			local want = civToIndex[PreGame.GetCivilization(slot)];
+			local human = slot == Matchmaking.GetLocalID() or Network.IsPlayerConnected(slot) == true;
+			local changed = g_civ51Seats[i] ~= nil and g_civ51Seats[i] ~= want;
+			if (want and human == bHuman and (human or changed == bChanged) and not taken[want]) then
+				seats[i] = want;
+				taken[want] = true;
+			end
+		end
+	end
+	claim(true); claim(false, true); claim(false, false);
+	for i = 1, #civs do
+		if (not seats[i] and not taken[i]) then seats[i] = i; taken[i] = true; end
+	end
+	for i = 1, #civs do
+		for want = 1, #civs do
+			if (not seats[i] and not taken[want]) then seats[i] = want; taken[want] = true; end
+		end
+	end
+	return seats, civs;
+end
+
+-- True if another person already has this civ.
+function Civ51IsTaken(playerID, civID)
+	if (civID < 0 or string.find(string.lower(PreGame.GetMapScript() or ""), "scramble for africa (civ51)", 1, true) == nil) then return false; end
+	for slot = 0, #g_civ51Roster - 1 do
+		if (slot ~= playerID and Network.IsPlayerConnected(slot) and PreGame.GetCivilization(slot) == civID) then return true; end
+	end
+	return false;
+end
+
 function Civ51ScenarioSetup()
 	if (g_civ51Busy or ContextPtr:IsHidden() or PreGame.GameStarted() or PreGame.GetLoadFileName() ~= "") then return; end
 	g_civ51Busy = true;
@@ -83,25 +138,37 @@ function Civ51ScenarioSetup()
 	local bOurs = string.find(string.lower(PreGame.GetMapScript() or ""), "scramble for africa (civ51)", 1, true) ~= nil;
 	if (PreGame.GetLoadWBScenario() ~= bOurs and (bOurs or not bHost)) then
 		PreGame.SetLoadWBScenario(bOurs);
-		print("CIV51PACK staging room: scenario=" .. tostring(bOurs) .. " host=" .. tostring(bHost));
 	end
-	if (not bOurs) then g_civ51Busy = false; return; end
-	local bChanged = false;
-	for i, name in ipairs(g_civ51Roster) do
-		local playerID = i - 1;
-		local civ = GameInfo.Civilizations["CIVILIZATION_" .. name];
-		local bMine = playerID == Matchmaking.GetLocalID() or (bHost and (PreGame.IsHotSeatGame() or not Network.IsPlayerConnected(playerID)));
-		if (civ and bMine and PreGame.GetCivilization(playerID) ~= civ.ID) then
-			PreGame.SetCivilization(playerID, civ.ID);
-			bChanged = true;
+	local seats, civs;
+	if (bOurs) then seats, civs = Civ51Seating(); end
+	if (seats) then
+		local bChanged = false;
+		UI.ResetScenarioPlayerSlots();
+		for i, index in ipairs(seats) do
+			local slot = i - 1;
+			UI.MoveScenarioPlayerToSlot(index - 1, slot);
+			local bMine = slot == Matchmaking.GetLocalID() or (bHost and (PreGame.IsHotSeatGame() or not Network.IsPlayerConnected(slot)));
+			if (bMine and PreGame.GetCivilization(slot) ~= civs[index]) then
+				PreGame.SetCivilization(slot, civs[index]);
+				bChanged = true;
+			end
 		end
+		if (table.concat(seats, ",") ~= table.concat(g_civ51Seats, ",")) then
+			print("CIV51PACK seats " .. table.concat(seats, ",") .. " scenario=" .. tostring(PreGame.GetLoadWBScenario()) .. " host=" .. tostring(bHost));
+		end
+		g_civ51Seats = seats;
+		if (bChanged) then Network.BroadcastPlayerInfo(); end
 	end
-	if (bChanged) then Network.BroadcastPlayerInfo(); end
 	g_civ51Busy = false;
 end
 
 function UpdateDisplay()
 	Civ51ScenarioSetup();`,
+        },
+        {
+          // Refuse a civ another person has, before it is sent to anyone.
+          find: 'function CivSelected( selectionIndex, civID )',
+          replace: 'function CivSelected( selectionIndex, civID )\n\tif (Civ51IsTaken(GetPlayerIDBySelectionIndex(selectionIndex), civID)) then UpdateDisplay(); return; end -- civ51',
         },
       ],
     },
