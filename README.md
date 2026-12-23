@@ -11,7 +11,7 @@ See [MAC_TESTING.md](MAC_TESTING.md) for the test procedure on a Mac.
 | Piece | State |
 | --- | --- |
 | Spheres of Influence (frontier borders) | First version written. Not yet run in the game. |
-| Multiplayer scenarios | Not started. Scramble for Africa is the first target. |
+| Multiplayer scenarios | Scramble for Africa loads and plays as a LAN host on Windows (one player, 5 turns, no script errors). Not yet tried with a second machine. See "Scenario packs". |
 | Cross-platform play, Windows and Linux | Relies on [MPPatch](https://github.com/Lymia/MPPatch). Not yet tested by us. |
 | Mods in multiplayer without MPPatch (DLC pack) | Loads and runs in single player on Windows. Multiplayer, Linux and Mac untested. See "DLC pack". |
 | Cross-platform play, native Mac | Cause of the block found; fix untested. See "The Mac version gate". |
@@ -47,7 +47,7 @@ How it works:
 
 **Optional mods.** A mod folder may hold a `pack.json` naming a game option. The pack then adds that option to the setup screens (Advanced Setup in single player, the host's options in the multiplayer lobby), off by default, and loads the mod only in games where it is ticked. Spheres of Influence is packed this way, as "Spheres of Influence (demo)". A mod without `pack.json`, such as Sync Probe, runs in every game.
 
-**Database changes** (new units, buildings, text) are packed too. They are appended to a copy of the Mongolia DLC's unit file, which the pack overrides by name, so they need the Mongolia DLC enabled in the game setup. Optional mods rely on this as well. A data file listed in the pack's own manifest is ignored by the game.
+**Database changes** (new units, buildings, text) are packed too. They are appended to a copy of the expansion's game options file, which the pack overrides by name. That file is among the last the game loads, so the changes see the complete database. Optional mods rely on this as well. Two other routes were tried and dropped: a data file listed in the pack's own manifest is ignored by the game, and the Mongolia DLC's unit file loads before the expansion's own data.
 
 The pack prints one line to `Lua.log` at the start of each game: `CIV51PACK id=... data=true on=... off=...`, giving the pack ID, whether its database rows loaded, and which scripts are on and off. `Database.log` shows any error in the packed XML.
 
@@ -146,6 +146,31 @@ Other facts from the same binaries:
 
 The binaries came from Steam depots 282301 (Linux), 34482 and 235583 (Mac; the `local` branch holds the legacy build).
 
+## Scenario packs
+
+```
+node tools/make-dlc.js --scenario scramble --install
+```
+
+This builds a DLC pack that turns the game into Scramble for Africa, so the scenario can be hosted from the multiplayer lobby. Nothing from the scenario is in this repo: the packer copies the files from your install and applies the changes listed in [tools/scenarios/scramble.js](tools/scenarios/scramble.js).
+
+To play: go to Multiplayer, host a game (Local Network, or Hot Seat to play alone) and choose the map "Scramble for Africa (civ51)". There is nothing to tick. The stock game hides the Load Scenario box in multiplayer and switches scenario loading off unless a mod is active, so the pack carries patched copies of the two multiplayer setup scripts that load this map as a scenario whenever it is chosen. Single-player Advanced Setup is not patched; a game started there uses the map without the scenario's civs, cities and units.
+
+**The scenario's rules apply to every game while this pack is installed.** Install it to play the scenario and run `node tools/make-dlc.js --uninstall` afterwards. To go back to the normal pack, run `node tools/make-dlc.js --install`.
+
+What the packer does:
+
+- Appends the scenario's three database files to the database override (see "DLC pack"). One failed insert makes the game discard the whole override file, so the packer changes one duplicate row into a replace and drops one table of updates that name a column that does not exist.
+- Writes the scenario's text as replacement rows, in place of the one SQL statement its mod file runs.
+- Packs its replacement screens and its game script, and loads the script in every game.
+- Patches the game script for multiplayer: the one `math.random` call becomes `Game.Rand`, and the time victory goes to the player with the top score, not to "the player at this keyboard if player 0 is ahead".
+
+Known gaps, none tested yet:
+
+- The script keeps its state with `Modding.OpenSaveData`, which each machine stores for itself. It may not work without an active mod, and it will not follow a player who joins a game in progress.
+- The scenario's own mod turns every other DLC off. With the pack, other DLC may be on.
+- Spheres of Influence is left out of scenario packs, because the scenario starts with owned land that belongs to no city and the frontier rules would release it.
+
 ## Building MPPatch
 
 MPPatch's native code is cross-compiled on Linux for both Linux and Windows; it does not build on Windows directly. Released installers exist for Windows and Linux, so a build is only needed to change MPPatch itself. Two routes from a Windows machine, neither tried yet:
@@ -159,7 +184,7 @@ MPPatch's native code is cross-compiled on Linux for both Linux and Windows; it 
 2. Test a two-player Windows and Linux game, once with MPPatch and once with the DLC pack.
 3. Frontiersman unit: bought with gold, walks to unclaimed land, is consumed to found an outpost. Replaces forts as the main way to claim.
 4. Frontier that deepens by era, and a late-game step that turns settled frontier into rural land.
-5. Scramble for Africa multiplayer port: a multiplayer start path, and a patched game script with the desync sources removed.
+5. Scramble for Africa multiplayer port: run the pack in single player, then over LAN, and fix what breaks.
 6. Teach the AI to claim frontier.
 
 ## Open work

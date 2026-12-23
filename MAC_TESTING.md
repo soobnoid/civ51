@@ -141,6 +141,24 @@ This checks whether the Mac build loads our scripts from a DLC folder, which is 
    node tools/make-dlc.js --uninstall
    ```
 
+## Test 6: Scramble for Africa over LAN (needs the Windows PC)
+
+Do this after Test 2 has shown that the Mac can join the Windows PC at all, and leave the Test 2 change applied.
+
+1. On both machines, at the same commit of this repo:
+
+   ```
+   node tools/make-dlc.js --scenario scramble --install
+   ```
+
+   Compare the `ID:` line the two builds print. They must match. If they differ, the two installs hold different game files; stop and write down both IDs.
+
+2. On the Windows PC: Multiplayer → Standard → Local Network → Host Game, choose the map "Scramble for Africa (civ51)", and host.
+3. On the Mac: Multiplayer → Standard → Local Network, and join the game. Note what the lobby shows for each player slot, and whether you can take a slot.
+4. Launch. If the game starts, play about 10 turns. Note any resync message or disconnect and the turn it happened on.
+5. Quit on both, then collect on each machine with the labels `win-test6` and `mac-test6`, and compare as in Test 3.
+6. Afterwards, on both machines: `node tools/make-dlc.js --uninstall`. Until then every game uses the scenario's rules.
+
 ## What to send back
 
 Commit the `results/` folder and push:

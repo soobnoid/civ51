@@ -6,6 +6,8 @@
 //   node tools/make-dlc.js --uninstall     remove it from the game's DLC folder
 //   node tools/make-dlc.js --game <dir>    use this Assets folder instead of searching
 //   node tools/make-dlc.js --only "Sync Probe"   include only the named mod(s), comma separated
+//   node tools/make-dlc.js --scenario scramble   build a scenario pack (see tools/scenarios/)
+//   node tools/make-dlc.js --user <dir>    the Civ V user folder, if --install cannot find it
 //
 // How it works: the pack's manifest reuses Brave New World's app ID and key, so
 // the game treats it as owned content, and gives it a higher priority than the
@@ -13,15 +15,24 @@
 // LoadNewContext line per mod script, so the scripts load in every game.
 //
 // Database changes: XML files a mod names in <UpdateDatabase> are packed too.
-// They are appended to a copy of the Mongolia DLC's unit file, which the pack
-// then overrides by name, so they need the Mongolia DLC enabled. (A data file
-// listed in the pack's own manifest is ignored by the game; that was tried.)
+// They are appended to a copy of the expansion's game options file, which the
+// pack then overrides by name. That file is among the last the game loads, so
+// the changes see the complete database. (Two other routes were tried: a data
+// file listed in the pack's own manifest is ignored by the game, and the
+// Mongolia DLC's unit file loads before the expansion's own data.)
 //
 // Optional mods: a mod folder may hold a pack.json with "option", "label" and
 // "help". The pack then adds a game option with that name to the setup
 // screens, off by default, and loads the mod's scripts only in games where it
 // is ticked. The host sets it in the multiplayer lobby like any other option.
 // A mod without pack.json is loaded in every game.
+//
+// Scenario packs: --scenario <name> packs a stock scenario, with the changes
+// in tools/scenarios/<name>.js, so it can be hosted from the multiplayer
+// lobby. Its database changes apply to every game while the pack is
+// installed. Of this repo's mods only Sync Probe is included unless --only
+// says otherwise. --install also copies the scenario's map into the user
+// Maps folder; only the host needs it there.
 //
 // The copies of game files are made from your own install at build time. They
 // are not kept in this repo. The same sources always give the same pack; the
@@ -82,8 +93,24 @@ function tag(xml, name) {
   return m ? m[1].trim() : null;
 }
 
-function readMods() {
-  const only = typeof arg('--only') === 'string' ? arg('--only').split(',').map(s => s.trim().toLowerCase()) : null;
+function findUserDir() {
+  const given = arg('--user');
+  if (typeof given === 'string') return given;
+  const home = os.homedir();
+  const name = "Sid Meier's Civilization 5";
+  const roots = [
+    `${home}/Documents/My Games/${name}`,
+    `${home}/OneDrive/Documents/My Games/${name}`,
+    `${home}/Documents/Aspyr/${name}`,
+    `${home}/Library/Application Support/${name}`,
+    `${home}/.local/share/Aspyr/${name}`,
+  ];
+  return roots.find(r => fs.existsSync(r)) || null;
+}
+
+function readMods(scenario) {
+  const only = typeof arg('--only') === 'string' ? arg('--only').split(',').map(s => s.trim().toLowerCase())
+    : scenario ? ['sync probe'] : null;
   const mods = [];
   for (const dir of fs.readdirSync(repo)) {
     const full = path.join(repo, dir);
@@ -122,11 +149,43 @@ function main() {
   const dlcDir = findInsensitive(assets, 'dlc');
   const installed = path.join(dlcDir, PACK_NAME);
 
+  const mapNote = path.join(installed, 'installed-map.txt');   // remembers a map copied into the user folder
+  const removeMap = () => {
+    if (!fs.existsSync(mapNote)) return;
+    const p = fs.readFileSync(mapNote, 'utf8').trim();
+    if (p && fs.existsSync(p)) { fs.rmSync(p); console.log(`Removed ${p}`); }
+  };
+
   if (arg('--uninstall')) {
+    removeMap();
     if (fs.existsSync(installed)) { fs.rmSync(installed, { recursive: true }); console.log(`Removed ${installed}`); }
     else console.log(`Not installed: ${installed}`);
     return;
   }
+
+  let scenario = null, scenarioDir = null;
+  if (typeof arg('--scenario') === 'string') {
+    const file = path.join(__dirname, 'scenarios', arg('--scenario') + '.js');
+    if (!fs.existsSync(file)) { console.error(`No such scenario: ${arg('--scenario')}`); process.exit(1); }
+    scenario = require(file);
+    scenarioDir = findInsensitive(assets, scenario.source);
+    if (!scenarioDir) { console.error(`${scenario.name}: files not found in the game install.`); process.exit(1); }
+  }
+  // Reads a file from the install and applies patches to it.
+  const patched = (p, name, patches) => {
+    if (!p) { console.error(`${scenario.name}: ${name} not found.`); process.exit(1); }
+    let text = fs.readFileSync(p, 'latin1');
+    for (const patch of patches || []) {
+      const count = patch.find instanceof RegExp ? (text.match(new RegExp(patch.find.source, 'g')) || []).length : text.split(patch.find).length - 1;
+      if (count !== 1) {
+        console.error(`${scenario.name}: expected exactly one "${patch.find}" in ${name}. The game file differs from the one this patch was written for.`);
+        process.exit(1);
+      }
+      text = patch.find instanceof RegExp ? text.replace(patch.find, patch.replace) : text.replace(patch.find, () => patch.replace);
+    }
+    return text;
+  };
+  const scenarioFile = name => patched(findInsensitive(scenarioDir, name.toLowerCase()), name, (scenario.patches || {})[name]);
 
   const exp2 = findInsensitive(assets, 'dlc/expansion2');
   const exp2Pkg = fs.readdirSync(exp2).find(n => n.toLowerCase().endsWith('.civ5pkg'));
@@ -139,8 +198,8 @@ function main() {
   const steamApp = tag(pkgXml, 'SteamApp'), key = tag(pkgXml, 'Key');
   const priority = Number(tag(pkgXml, 'Priority') || 200) + 100;
 
-  const mods = readMods();
-  if (!mods.length) { console.error('No mods selected.'); process.exit(1); }
+  const mods = readMods(scenario);
+  if (!mods.length && !scenario) { console.error('No mods selected.'); process.exit(1); }
 
   const out = path.join(repo, 'dist', PACK_NAME);
   fs.rmSync(out, { recursive: true, force: true });
@@ -159,6 +218,20 @@ function main() {
       fs.copyFileSync(path.join(mod.dir, f), path.join(out, 'ui', lower));
     }
     for (const c of mod.contexts) lines.push({ name: c.toLowerCase(), option: mod.option ? mod.option.option : null });
+  }
+
+  if (scenario) {
+    for (const f of scenario.ui) {
+      const lower = f.toLowerCase();
+      if (seen.has(lower)) { console.error(`${scenario.name} and ${seen.get(lower)} both contain ${lower}.`); process.exit(1); }
+      seen.set(lower, scenario.name);
+      fs.writeFileSync(path.join(out, 'ui', lower), scenarioFile(f), 'latin1');
+    }
+    for (const c of scenario.contexts) lines.push({ name: c.toLowerCase(), option: null });
+    for (const f of scenario.frontend || []) {
+      fs.mkdirSync(path.join(out, 'frontend'), { recursive: true });
+      fs.writeFileSync(path.join(out, 'frontend', path.basename(f.from)), patched(findInsensitive(assets, f.from), f.from, f.patches), 'latin1');
+    }
   }
 
   // Database changes.
@@ -184,15 +257,49 @@ function main() {
       `\t\t<Row Tag="${key(m.option)}">\r\n\t\t\t<Text>${esc(m.option.label)}</Text>\r\n\t\t</Row>\r\n\t\t<Row Tag="${key(m.option)}_HELP">\r\n\t\t\t<Text>${esc(m.option.help || m.option.label)}</Text>\r\n\t\t</Row>`).join('\r\n') + '\r\n\t</Language_en_US>');
   }
   packData.push(...modData);
-  const mongol = findInsensitive(exp2, 'dlc/dlc_01/gameplay/xml/civ5units_mongol.xml');
-  if (mongol) {
-    const stock = fs.readFileSync(mongol, 'utf8');
+  let textRows = 0;
+  if (scenario) {
+    for (const d of scenario.data) {
+      packData.push(`<!-- ${scenario.name}: ${d} -->\r\n\t` + inner(scenarioFile(d)));
+    }
+    // Text: copy each prefixed entry over the stock entry of the same name, per language.
+    const textDir = findInsensitive(assets, scenario.textDir);
+    const walkXml = dir => fs.readdirSync(dir).sort().flatMap(n => {
+      const p = path.join(dir, n);
+      return fs.statSync(p).isDirectory() ? walkXml(p) : /\.xml$/i.test(n) ? [p] : [];
+    });
+    const byTable = new Map();
+    const rowRe = new RegExp(`<Row Tag="${scenario.textPrefix}([^"]+)"([^>]*)>([\\s\\S]*?)</Row>`, 'g');
+    for (const f of walkXml(textDir)) {
+      const xml = fs.readFileSync(f, 'latin1');
+      if (!xml.includes(scenario.textPrefix)) continue;
+      for (const block of xml.matchAll(/<(Language_[A-Za-z_]+)>([\s\S]*?)<\/\1>/g)) {
+        const rows = byTable.get(block[1]) || [];
+        for (const r of block[2].matchAll(rowRe)) rows.push(`\t\t<Replace Tag="TXT_KEY_${r[1]}"${r[2]}>${r[3]}</Replace>`);
+        byTable.set(block[1], rows);
+      }
+    }
+    for (const [table, rows] of [...byTable].sort()) {
+      if (!rows.length) continue;
+      textRows += rows.length;
+      packData.push(`<${table}>\r\n${rows.join('\r\n')}\r\n\t</${table}>`);
+    }
+    for (const f of scenario.gameplay) {
+      fs.mkdirSync(path.join(out, 'gameplay'), { recursive: true });
+      fs.writeFileSync(path.join(out, 'gameplay', f.toLowerCase()), scenarioFile(f), 'latin1');
+    }
+    fs.mkdirSync(path.join(out, 'map'), { recursive: true });
+    fs.copyFileSync(findInsensitive(scenarioDir, scenario.map.toLowerCase()), path.join(out, 'map', scenario.mapName));
+  }
+  const hook = findInsensitive(exp2, 'gameplay/xml/gameinfo/civ5gameoptions_expansion2.xml');
+  if (hook) {
+    const stock = fs.readFileSync(hook, 'latin1');
     const end = stock.lastIndexOf('</GameData>');
     fs.mkdirSync(path.join(out, 'gameplay'), { recursive: true });
-    fs.writeFileSync(path.join(out, 'gameplay', 'civ5units_mongol.xml'),
-      stock.slice(0, end) + '\t<!-- civ51 pack -->\r\n\t' + packData.join('\r\n\t') + '\r\n</GameData>\r\n');
-  } else if (modData.length || optional.length) {
-    console.error('The Mongolia DLC files were not found, so database changes and optional mods cannot be packed.');
+    fs.writeFileSync(path.join(out, 'gameplay', 'civ5gameoptions_expansion2.xml'),
+      stock.slice(0, end) + '\t<!-- civ51 pack -->\r\n\t' + packData.join('\r\n\t') + '\r\n</GameData>\r\n', 'latin1');
+  } else if (modData.length || optional.length || scenario) {
+    console.error('The expansion game options file was not found, so database changes and optional mods cannot be packed.');
     process.exit(1);
   }
 
@@ -243,9 +350,10 @@ function main() {
     '    <Value language="en_US">civ51 pack</Value>',
     '  </Name>',
     '  <Description>',
-    `    <Value language="en_US">${mods.map(m => m.name).join(', ')}</Value>`,
+    `    <Value language="en_US">${[scenario && scenario.name, ...mods.map(m => m.name)].filter(Boolean).join(', ')}</Value>`,
     '  </Description>',
     '  <UISkin name="Expansion2Primary" set="Expansion2" platform="Common">',
+    ...(scenario && (scenario.frontend || []).length ? ['    <Skin>', '      <Directory>frontend</Directory>', '    </Skin>'] : []),
     '    <GameplaySkin>',
     '      <Directory>ui</Directory>',
     '    </GameplaySkin>',
@@ -273,14 +381,28 @@ function main() {
   console.log(`Data:  ${modData.length} database file(s)`);
   console.log(`Optional: ${optional.map(m => `${m.name} (${m.option.label})`).join(', ') || 'none'}`);
   console.log(`ID:    ${id}`);
-  console.log(`Mods:  ${mods.map(m => m.name).join(', ')}`);
+  if (scenario) console.log(`Scenario: ${scenario.name} (${scenario.data.length} database files, ${textRows} text entries)`);
+  console.log(`Mods:  ${mods.map(m => m.name).join(', ') || 'none'}`);
   console.log(`Loads: ${lines.length} script(s)`);
   console.log(`Built: ${out}`);
 
   if (arg('--install')) {
+    removeMap();
     fs.rmSync(installed, { recursive: true, force: true });
     fs.cpSync(out, installed, { recursive: true });
     console.log(`Installed: ${installed}`);
+    if (scenario) {
+      const user = findUserDir();
+      if (!user) {
+        console.log(`Could not find the Civ V user folder. To host, copy ${path.join(out, 'map', scenario.mapName)} into its Maps folder, or pass --user <dir>.`);
+      } else {
+        const dest = path.join(user, 'Maps', scenario.mapName);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(path.join(out, 'map', scenario.mapName), dest);
+        fs.writeFileSync(mapNote, dest);
+        console.log(`Map: ${dest}`);
+      }
+    }
     console.log('Do not also enable the same mods in the Mods menu.');
   }
 }
