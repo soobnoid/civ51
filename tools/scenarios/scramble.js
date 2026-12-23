@@ -60,6 +60,51 @@ module.exports = {
         },
       ],
     },
+    {
+      // Every player passes through the staging room, the host included.
+      from: 'ui/frontend/multiplayer/stagingroom.lua',
+      patches: [
+        {
+          // The host does not send the "load as scenario" setting, so without
+          // this a joining player gets the bare map: no cities, stock units.
+          //
+          // The map decides which civ each slot plays, but the lobby leaves
+          // the slots on random, so the launch picks unrelated leaders that
+          // then stay. Show and use the map's civ for each slot. Each player
+          // sets their own slot; the host also sets those with no human.
+          find: 'function UpdateDisplay()',
+          replace: `-- civ51: play this pack's map as a scenario on every machine.
+local g_civ51Roster = { "BRAZIL", "ENGLAND", "FRANCE", "GERMANY", "ROME", "PORTUGAL", "EGYPT", "MOROCCO", "OTTOMAN", "AMERICA", "ETHIOPIA", "ZULU" };
+local g_civ51Busy = false; -- the setters below refresh this screen, which calls back here
+function Civ51ScenarioSetup()
+	if (g_civ51Busy or ContextPtr:IsHidden() or PreGame.GameStarted() or PreGame.GetLoadFileName() ~= "") then return; end
+	g_civ51Busy = true;
+	local bHost = Matchmaking.IsHost();
+	local bOurs = string.find(string.lower(PreGame.GetMapScript() or ""), "scramble for africa (civ51)", 1, true) ~= nil;
+	if (PreGame.GetLoadWBScenario() ~= bOurs and (bOurs or not bHost)) then
+		PreGame.SetLoadWBScenario(bOurs);
+		print("CIV51PACK staging room: scenario=" .. tostring(bOurs) .. " host=" .. tostring(bHost));
+	end
+	if (not bOurs) then g_civ51Busy = false; return; end
+	local bChanged = false;
+	for i, name in ipairs(g_civ51Roster) do
+		local playerID = i - 1;
+		local civ = GameInfo.Civilizations["CIVILIZATION_" .. name];
+		local bMine = playerID == Matchmaking.GetLocalID() or (bHost and (PreGame.IsHotSeatGame() or not Network.IsPlayerConnected(playerID)));
+		if (civ and bMine and PreGame.GetCivilization(playerID) ~= civ.ID) then
+			PreGame.SetCivilization(playerID, civ.ID);
+			bChanged = true;
+		end
+	end
+	if (bChanged) then Network.BroadcastPlayerInfo(); end
+	g_civ51Busy = false;
+end
+
+function UpdateDisplay()
+	Civ51ScenarioSetup();`,
+        },
+      ],
+    },
   ],
 
   // Changes to the scenario's files. Each "find" must occur exactly once.

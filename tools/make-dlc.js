@@ -77,6 +77,7 @@ function findAssets() {
     `C:/Program Files (x86)/Steam/steamapps/common/${game}`,
     `C:/Program Files/Steam/steamapps/common/${game}`,
     `${home}/Library/Application Support/Steam/steamapps/common/${game}/Civilization V.app/Contents`,
+    `${home}/Library/Application Support/Steam/steamapps/common/${game}/Civilization V.app/Contents/Assets`,
     `${home}/Library/Application Support/Steam/steamapps/common/${game}/Civilization V.app/Contents/Home`,
     `${home}/.local/share/Steam/steamapps/common/${game}`,
     `${home}/.steam/steam/steamapps/common/${game}`,
