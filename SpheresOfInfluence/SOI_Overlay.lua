@@ -5,14 +5,19 @@
 
 include("FLuaVector")
 
--- Styles from the game's Overlays/Highlights.xml. Nothing in the stock game
--- uses these two, so clearing them does not remove its own highlights.
-local FILL_STYLE    = "SampleFilledHex"
-local OUTLINE_STYLE = "TempBorder"
+-- Two tile highlight styles, defined in pack.json.
+--
+-- TINT_STYLE is a stock name nothing uses. The pack widens it to fill the tile.
+-- Without the pack's version it is a ring just inside each tile. It has to be
+-- of type HexContour, the only type that takes its colour from this script.
+--
+-- LINE_STYLE draws one line around the whole frontier, including the side that
+-- faces the owner's cities. Its colour is fixed in pack.json.
+local TINT_STYLE = "TempBorder"
+local LINE_STYLE = "CIV51_FRONTIER_LINE"
 
-local FILL_ALPHA    = 0.30   -- 0 is invisible, 1 is solid
-local OUTLINE_ALPHA = 0.60
-local LIGHTEN       = 0.35   -- how far to move the owner's colour towards white
+local TINT_ALPHA = 0.45   -- 0 is invisible, 1 is solid
+local LIGHTEN    = 0.35   -- how far to move the owner's colour towards white
 local MIN_SECONDS   = 0.25   -- shortest time between two redraws
 
 local function IsFrontier(pPlot)
@@ -48,15 +53,21 @@ local function Redraw()
 	if sKey == g_Drawn then return end
 	g_Drawn = sKey
 
-	Events.ClearHexHighlightStyle(FILL_STYLE)
-	Events.ClearHexHighlightStyle(OUTLINE_STYLE)
+	Events.ClearHexHighlightStyle(TINT_STYLE)
+	Events.ClearHexHighlightStyle(LINE_STYLE)
+	local iMine, iInSight = 0, 0
 	for _, pPlot in ipairs(tiles) do
 		local c = OwnerColour(pPlot:GetOwner())
 		local hex = ToHexFromGrid(Vector2(pPlot:GetX(), pPlot:GetY()))
-		Events.SerialEventHexHighlight(hex, true, Vector4(c[1], c[2], c[3], FILL_ALPHA), FILL_STYLE)
-		Events.SerialEventHexHighlight(hex, true, Vector4(c[1], c[2], c[3], OUTLINE_ALPHA), OUTLINE_STYLE)
+		local colour = Vector4(c[1], c[2], c[3], TINT_ALPHA)
+		Events.SerialEventHexHighlight(hex, true, colour, TINT_STYLE)
+		Events.SerialEventHexHighlight(hex, true, colour, LINE_STYLE)
+		if pPlot:GetOwner() == Game.GetActivePlayer() then
+			iMine = iMine + 1
+			if pPlot:IsVisible(iTeam, false) then iInSight = iInSight + 1 end
+		end
 	end
-	print("SOIOVERLAY tiles=" .. #tiles)
+	print("SOIOVERLAY tiles=" .. #tiles .. " mine=" .. iMine .. " insight=" .. iInSight)
 end
 
 -- Changes only mark the overlay as out of date. The redraw waits for the next

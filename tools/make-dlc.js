@@ -28,6 +28,10 @@
 // is ticked. The host sets it in the multiplayer lobby like any other option.
 // A mod without pack.json is loaded in every game.
 //
+// Map styles: pack.json may also hold "highlights", a list of tile highlight
+// styles. They go into a copy of the game's Highlights.xml, which the pack
+// overrides by name. A style with a stock name replaces the stock one.
+//
 // Scenario packs: --scenario <name> packs a stock scenario, with the changes
 // in tools/scenarios/<name>.js, so it can be hosted from the multiplayer
 // lobby. Its database changes apply to every game while the pack is
@@ -137,7 +141,11 @@ function readMods(scenario) {
         console.error(`${name}: pack.json needs "option" (GAMEOPTION_...) and "label".`); process.exit(1);
       }
     }
-    mods.push({ name, dir: full, contexts, files, data, option });
+    const highlights = (option && option.highlights) || [];
+    for (const h of highlights) {
+      if (!h.name || !h.type) { console.error(`${name}: each style in "highlights" needs a name and a type.`); process.exit(1); }
+    }
+    mods.push({ name, dir: full, contexts, files, data, option, highlights });
   }
   return mods;
 }
@@ -234,6 +242,21 @@ function main() {
       fs.mkdirSync(path.join(out, 'frontend'), { recursive: true });
       fs.writeFileSync(path.join(out, 'frontend', path.basename(f.from)), patched(findInsensitive(assets, f.from), f.from, f.patches), 'latin1');
     }
+  }
+
+  // Tile highlight styles.
+  const styles = mods.flatMap(m => m.highlights);
+  if (styles.length) {
+    const stock = findInsensitive(assets, 'overlays/highlights.xml');
+    if (!stock) { console.error('Overlays/Highlights.xml was not found, so map styles cannot be packed.'); process.exit(1); }
+    let xml = fs.readFileSync(stock, 'latin1');
+    for (const style of styles) {
+      const line = '<style ' + Object.entries(style).map(([k, v]) => `${k}="${v}"`).join(' ') + '/>';
+      const old = new RegExp(`<style name="${style.name}"[^>]*/>`);
+      xml = old.test(xml) ? xml.replace(old, () => line) : xml.replace('</Highlights>', () => `    ${line}\r\n</Highlights>`);
+    }
+    fs.mkdirSync(path.join(out, 'overlays'), { recursive: true });
+    fs.writeFileSync(path.join(out, 'overlays', 'highlights.xml'), xml, 'latin1');
   }
 
   // Database changes.

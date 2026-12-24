@@ -71,6 +71,8 @@ local function ClaimAround(iPlayer, pFortPlot)
 	for _, pPlot in ipairs(PlotsInRange(pFortPlot:GetX(), pFortPlot:GetY(), FRONTIER_RADIUS)) do
 		if pPlot:GetOwner() == -1 and not pPlot:IsWater() then
 			pPlot:SetOwner(iPlayer, -1, true, true)
+			local iTeam = Players[iPlayer]:GetTeam()
+			if not pPlot:IsRevealed(iTeam, false) then pPlot:SetRevealed(iTeam, true) end
 		end
 	end
 end

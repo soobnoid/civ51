@@ -7,8 +7,8 @@ The goal of this stretch: turn Spheres of Influence on with a checkbox, see the 
 | Step | Result | Depends on |
 | --- | --- | --- |
 | 1. Checkbox (**works**, 24 Dec 2026) | Spheres of Influence can be switched on in a normal game | |
-| 2. Frontier colours (**built**, not yet seen in the game) | Frontier tiles are tinted in their owner's colour | 1 |
-| 2b. Wooden fort (**built**, not yet seen in the game) | Frontier can be claimed in the Ancient era | 1 |
+| 2. Frontier colours (**second version built**, not yet seen in the game) | Frontier tiles are tinted in their owner's colour | 1 |
+| 2b. Wooden fort (**works**, 24 Dec 2026) | Frontier can be claimed in the Ancient era | 1 |
 | 3. Console | Typed commands set up a situation and run turns | 1 |
 | 4. Frontier test pass | The rules are checked and fixed | 2, 3 |
 | 5. Loader | One manifest per mod, a registry, dependencies | Best after 4 |
@@ -54,9 +54,18 @@ Tint each frontier tile with its owner's colour, light and see-through, so it re
 - Redraw after a turn, a finished fort, a new or captured city, and loading a save.
 - Use our own style name if the game accepts one, so that clearing the overlay does not remove the game's own highlights.
 
-**Built** in [SOI_Overlay.lua](SpheresOfInfluence/SOI_Overlay.lua). It draws a see-through fill (`SampleFilledHex`) and an outline (`TempBorder`), two styles the stock game does not use. Transparency and lightness are set at the top of the file.
+**First version (24 Dec 2026):** nothing visible in the game, although the log shows it drew 13 tiles. The game takes a colour from a script only for `HexContour` styles. `SampleFilledHex` ignores it, and the outline was too faint.
 
-**To find out:** whether the fill takes our colour, or stays the black its style is defined with. The outline is there in case it does. Also how it looks in strategic view.
+**Second version:** the pack now carries its own copy of `Highlights.xml`, with styles listed in [pack.json](SpheresOfInfluence/pack.json):
+
+- a solid tint over the tile, in the owner's colour
+- a gold line around the whole frontier, so it is outlined separately from city land
+
+The game's own border still runs around everything the player owns, because the game only knows one owner per tile.
+
+**Fog of war:** claimed land should be in sight by the published rules, but a player reported that it was not. Claiming now reveals the land, and the overlay logs how many of the player's frontier tiles are in sight (`mine=` and `insight=` in the `SOIOVERLAY` line). If `insight` is lower, the game is not giving sight. If they match, it is a drawing problem.
+
+**To find out:** whether the game uses the pack's styles. If it does not, the tint shows as a ring inside each tile and the gold line is missing.
 
 **Done when** frontier can be told apart from city land at a glance, on both light and dark terrain, and the tint goes away when the land is lost.
 
