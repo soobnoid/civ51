@@ -190,12 +190,8 @@ MPPatch's native code is cross-compiled on Linux for both Linux and Windows; it 
 
 ## Roadmap
 
-1. Run Spheres of Influence in single player and fix what breaks.
-2. Test a two-player Windows and Linux game, once with MPPatch and once with the DLC pack.
-3. Frontiersman unit: bought with gold, walks to unclaimed land, is consumed to found an outpost. Replaces forts as the main way to claim.
-4. Frontier that deepens by era, and a late-game step that turns settled frontier into rural land.
-5. Scramble for Africa multiplayer port: run the pack in single player, then over LAN, and fix what breaks.
-6. Teach the AI to claim frontier.
+- [PLAN.md](PLAN.md): what is being built next.
+- [DIRECTION.md](DIRECTION.md): where the project is heading, and open work on the mods.
 
 ## Open work
 

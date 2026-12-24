@@ -1,0 +1,182 @@
+# Immediate plan
+
+What to build next, in order. Longer-term ideas are in [DIRECTION.md](DIRECTION.md). How the project works today is in the [README](README.md).
+
+The goal of this stretch: turn Spheres of Influence on with a checkbox, see the frontier on the map, and test it without playing every turn by hand. The mod loader gets cleaned up along the way.
+
+| Step | Result | Depends on |
+| --- | --- | --- |
+| 1. Checkbox | Spheres of Influence can be switched on in a normal game | |
+| 2. Frontier colours | Frontier tiles are tinted in their owner's colour | 1 |
+| 3. Console | Typed commands set up a situation and run turns | 1 |
+| 4. Frontier test pass | The rules are checked and fixed | 2, 3 |
+| 5. Loader | One manifest per mod, a registry, dependencies | Best after 4 |
+
+Steps 1 to 4 come first because they are small, and because they show what the loader has to offer mods. If a second real mod starts before step 4 is finished, move step 5 up.
+
+## 1. Checkbox
+
+**Why it was missing.** The Scramble for Africa pack was still installed, and scenario packs leave Spheres of Influence out on purpose. The normal pack adds the checkbox:
+
+```
+node tools/make-dlc.js --install
+```
+
+**Where to look.** Single Player → Set Up Game → Advanced Setup, in the list of game options: "Spheres of Influence (demo)". It is off by default. In multiplayer it is among the host's game options.
+
+**Not yet confirmed.** The built pack contains the option, and the stock setup screen lists every visible option, but nobody has yet seen the box in the game.
+
+**Done when**
+
+- [ ] The box appears in Advanced Setup.
+- [ ] With it ticked, `Lua.log` has `soi_main` after `on=` in the `CIV51PACK` line, and "Spheres of Influence loaded".
+- [ ] With it unticked, `soi_main` is after `off=`.
+
+If the box does not appear, look in `Database.log` first. One bad entry makes the game discard the whole override file.
+
+**Small follow-up:** have `make-dlc.js` say plainly which mods it left out, and why. That would have explained this at once.
+
+## 2. Frontier colours
+
+Tint each frontier tile with its owner's colour, light and see-through, so it reads differently from land a city holds.
+
+**How.** The game ships the parts:
+
+- `Events.SerialEventHexHighlight(hex, true, colour, style)` draws on a tile. The colour includes transparency.
+- `Assets/Overlays/Highlights.xml` has a filled style, `SampleFilledHex`, set to half transparent.
+- `pPlayer:GetPlayerColors()` gives the owner's colours.
+
+**Rules for the overlay**
+
+- It only draws. It must never change game state, because each player sees their own map.
+- Only tint tiles the local player has revealed, or it leaks information.
+- Redraw after a turn, a finished fort, a new or captured city, and loading a save.
+- Use our own style name if the game accepts one, so that clearing the overlay does not remove the game's own highlights.
+
+**To find out:** whether `SampleFilledHex` works in the released game, whether a pack can add a style, and how it looks in strategic view.
+
+**Done when** frontier can be told apart from city land at a glance, on both light and dark terrain, and the tint goes away when the land is lost.
+
+## 3. Console
+
+**What the game has**
+
+| Tool | State |
+| --- | --- |
+| FireTuner, the official Lua console | A separate Windows program. The Mac build has the `EnableTuner` setting and code for it, but we have not tested connecting. |
+| Debug menu | Ships with the game, including "Reveal All". It opens with `~`, but only when an internal debug flag is on. |
+| `Game.SetAIAutoPlay(turns)` | The AI plays for you. **Careful:** the published source shows that without a free observer slot it deletes the active player's units and cities. |
+| `Autorun` in `config.ini` | Plays by itself for a set number of turns. Untested. |
+
+**Plan.** Build a small console as its own mod: a text box in the game that runs our commands, and Lua. The game's Lua includes `loadstring`, which is what running typed Lua needs. The pack already replaces `InGame.lua`, so it can add a key to open the console, and one for the debug menu.
+
+First commands:
+
+| Command | Does |
+| --- | --- |
+| `run 20` | Ends 20 turns by itself, stopping if a script fails |
+| `reveal` | Shows the whole map |
+| `fort` | Puts a fort on the selected tile |
+| `unit <type>` | Adds a unit on the selected tile |
+| `city` | Founds a city on the selected tile |
+| `frontier` | Lists frontier tiles, forts and income per player |
+| `lua <code>` | Runs a line of Lua |
+
+For `run`, try ending the player's turn repeatedly before trying autoplay. It keeps the player in the game and avoids the observer slot problem.
+
+**Single player only.** A command runs on one machine, so in multiplayer it would put the players out of sync. The console must refuse to run there.
+
+**Later:** a file of commands that runs when a game starts, so a test needs no typing at all.
+
+**Done when** a test position can be set up and 20 turns run in under a minute.
+
+## 4. Frontier test pass
+
+Build the small Borderland map from [DIRECTION.md](DIRECTION.md#scenarios): two civs with empty land between them. Then run each case with the console and fix what breaks. The expected results are what [SOI_Main.lua](SpheresOfInfluence/SOI_Main.lua) is written to do.
+
+- [ ] A fort finished on unclaimed land claims it, and the unowned land within 2 tiles.
+- [ ] A fort does not take water, or land another player owns.
+- [ ] Pillaging the only fort in range releases the frontier on the owner's next turn.
+- [ ] Garrisoning an abandoned fort takes it over.
+- [ ] A city takes adjacent frontier at once, then one tile within 3 every 5 turns.
+- [ ] Frontier pays 25% of its yields as gold, less 1 gold per fort, and never pushes the treasury below zero.
+- [ ] Saving and loading changes nothing.
+- [ ] 100 automatic turns run with no script errors.
+- [ ] The rules feel worth having. Note what is dull or too strong.
+
+Then repeat a short game over LAN with Sync Probe running, and compare the logs.
+
+## 5. Loader
+
+### What exists today
+
+- **No registry.** The packer scans the top-level folders for a `.modinfo.template` and picks a few values out of it.
+- **Two files describe one mod.** The template holds the name and files, and the optional `pack.json` holds the checkbox.
+- **No dependencies.** Mods load in folder-name order. The one check is that two mods do not contain files with the same name.
+- **No shared Lua code.** Each script attaches itself to the game's events directly.
+- **`install.sh` and `install.ps1`** read the template separately from the packer.
+
+### Two halves
+
+A mod is declared in **JSON** and written in **Lua**. JSON is needed because the packer and the setup screen must know about a mod before any Lua runs. Lua is the better place for behaviour.
+
+**`mod.json`**, replacing `pack.json` and the hand-written template:
+
+```json
+{
+  "id": "soi",
+  "name": "Spheres of Influence",
+  "version": 1,
+  "guid": "7c1f6c0e-5b0a-4d55-9d0b-3f6a2c8e51a1",
+  "option": { "label": "Spheres of Influence (demo)", "default": false },
+  "scripts": ["SOI_Main.lua"],
+  "data": [],
+  "requires": ["overlay"],
+  "after": [],
+  "conflicts": ["scenario:scramble"]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `requires` | Must be in the pack and switched on |
+| `after` | Load later than this mod, if it is there |
+| `conflicts` | Refuse to build a pack with both |
+
+**The Lua side:**
+
+```lua
+include("civ51")
+local soi = Civ51.mod("soi")
+
+soi.on("PlayerDoTurn", function(iPlayer) ... end)
+soi.command("fort", "Put a fort on the selected tile", function(plot) ... end)
+soi.export("IsFrontier", IsFrontier)
+
+local overlay = Civ51.use("overlay")
+```
+
+`on` attaches to a game event and names the mod in any error. `command` adds a console command. `export` and `use` let one mod call another, and `use` fails if the mod is not listed in `requires`.
+
+### How it fits together
+
+1. The packer reads every `mod.json` and checks it.
+2. It builds the dependency graph and sorts it. A missing mod, a loop or a conflict stops the build with a clear message. Ties are broken by `id`, so every machine gets the same order.
+3. It writes a small generated registry file into the pack: each mod's id, version, checkbox and requirements, in load order.
+4. In the game, the loader reads the registry and loads each mod that is ticked and whose requirements are on. It logs why it skipped the others.
+5. The `.modinfo` for the Mods menu is generated from the same `mod.json`.
+
+If a ticked mod needs one that is not ticked, the first version leaves it off and says so on screen. Ticking requirements automatically can come later.
+
+### Steps
+
+- [ ] Write `mod.json` for the two existing mods, and have the packer read it. The packed scripts should not change.
+- [ ] Add the graph, with tests for a missing mod, a loop, a conflict and a tie. This is plain Node and needs no game.
+- [ ] Generate the registry, and load from it.
+- [ ] Add `civ51.lua` with `mod`, `on`, `export` and `use`. Move Spheres of Influence to it.
+- [ ] Generate `.modinfo`, and point the install scripts at it.
+- [ ] Split the frontier overlay and the console into their own mods, as the first real dependencies.
+
+**To find out first:** whether `include` finds a file in our pack, and how two mod scripts can share a table. The game gives each script its own set of globals. If sharing does not work, `export` and `use` can go through `LuaEvents` instead.
+
+**Keep it small.** No version ranges and no downloading. Add a field when a mod needs it.
