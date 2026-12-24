@@ -24,12 +24,23 @@
   <Files>
     <File md5="{{MD5:SOI_Main.lua}}" import="0">SOI_Main.lua</File>
     <File md5="{{MD5:SOI_Main.xml}}" import="0">SOI_Main.xml</File>
+    <File md5="{{MD5:SOI_Overlay.lua}}" import="0">SOI_Overlay.lua</File>
+    <File md5="{{MD5:SOI_Overlay.xml}}" import="0">SOI_Overlay.xml</File>
+    <File md5="{{MD5:SOI_Data.xml}}" import="0">SOI_Data.xml</File>
   </Files>
-  <Actions />
+  <Actions>
+    <OnModActivated>
+      <UpdateDatabase>SOI_Data.xml</UpdateDatabase>
+    </OnModActivated>
+  </Actions>
   <EntryPoints>
     <EntryPoint type="InGameUIAddin" file="SOI_Main.xml">
       <Name>Spheres of Influence</Name>
       <Description>Spheres of Influence game logic</Description>
+    </EntryPoint>
+    <EntryPoint type="InGameUIAddin" file="SOI_Overlay.xml">
+      <Name>Spheres of Influence map colours</Name>
+      <Description>Tints frontier tiles in their owner's colour</Description>
     </EntryPoint>
   </EntryPoints>
 </Mod>

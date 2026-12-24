@@ -1,4 +1,4 @@
--- Spheres of Influence (v0.1): frontier borders
+-- Spheres of Influence (v0.2): frontier borders
 --
 -- A frontier tile is a tile a player owns that belongs to no city. The engine
 -- draws it inside the player's borders and applies normal border rules to it,
@@ -6,8 +6,10 @@
 --
 --   * A fort claims the unowned land within FRONTIER_RADIUS as frontier.
 --     Finishing a fort on unclaimed land, or garrisoning an abandoned one, takes it.
---   * Frontier pays TRIBUTE_PERCENT of its tile yields as gold; each frontier
---     fort costs FORT_UPKEEP gold per turn.
+--   * A wooden fort (SOI_Data.xml) claims the same land from Bronze Working on.
+--   * Frontier pays TRIBUTE_PERCENT of its tile yields as gold, or
+--     WOODEN_TRIBUTE_PERCENT where only wooden forts are in range; each
+--     frontier fort of either kind costs FORT_UPKEEP gold per turn.
 --   * Frontier with no intact fort in range is lost.
 --   * Cities absorb frontier: tiles next to a city at once, then one more tile
 --     within 3 of each city every INCORPORATE_INTERVAL turns.
@@ -21,11 +23,16 @@
 
 local FRONTIER_RADIUS      = 2
 local TRIBUTE_PERCENT      = 25
+local WOODEN_TRIBUTE_PERCENT = 10
 local FORT_UPKEEP          = 1
 local INCORPORATE_INTERVAL = 5
 local CITY_WORK_RADIUS     = 3
 
 local IMPROVEMENT_FORT = GameInfoTypes.IMPROVEMENT_FORT
+-- nil if the game data was not loaded; stone forts still work then.
+local IMPROVEMENT_WOODEN_FORT = GameInfoTypes.IMPROVEMENT_CIV51_WOODEN_FORT
+local TECH_WOODEN_FORT = GameInfoTypes.TECH_CIV51_SOI
+local TECH_BRONZE_WORKING = GameInfoTypes.TECH_BRONZE_WORKING
 local TRIBUTE_YIELDS   = { YieldTypes.YIELD_FOOD, YieldTypes.YIELD_PRODUCTION, YieldTypes.YIELD_GOLD }
 
 local function IsFrontierPower(iPlayer)
@@ -38,8 +45,13 @@ local function IsFrontier(pPlot, iPlayer)
 	return pPlot:GetOwner() == iPlayer and not pPlot:IsCity() and pPlot:GetCityPurchaseID() == -1
 end
 
+local function IsFortType(eImprovement)
+	return eImprovement == IMPROVEMENT_FORT
+		or (IMPROVEMENT_WOODEN_FORT ~= nil and eImprovement == IMPROVEMENT_WOODEN_FORT)
+end
+
 local function IsIntactFort(pPlot)
-	return pPlot:GetImprovementType() == IMPROVEMENT_FORT and not pPlot:IsImprovementPillaged()
+	return IsFortType(pPlot:GetImprovementType()) and not pPlot:IsImprovementPillaged()
 end
 
 -- Plots within iRange of (iX, iY), sorted by plot index.
@@ -63,11 +75,24 @@ local function ClaimAround(iPlayer, pFortPlot)
 	end
 end
 
-local function HasFortSupport(pPlot, iPlayer)
+local function HasFortSupport(pPlot, iPlayer, bStoneOnly)
 	for _, pNear in ipairs(PlotsInRange(pPlot:GetX(), pPlot:GetY(), FRONTIER_RADIUS)) do
-		if pNear:GetOwner() == iPlayer and IsIntactFort(pNear) then return true end
+		if pNear:GetOwner() == iPlayer and IsIntactFort(pNear)
+			and (not bStoneOnly or pNear:GetImprovementType() == IMPROVEMENT_FORT) then
+			return true
+		end
 	end
 	return false
+end
+
+-- The wooden fort needs a technology nobody can research, so that it cannot be
+-- built in games where this script does not run. Hand it out here.
+local function GrantWoodenFort(pPlayer)
+	if TECH_WOODEN_FORT == nil then return end
+	local pTeamTechs = Teams[pPlayer:GetTeam()]:GetTeamTechs()
+	if pTeamTechs:HasTech(TECH_BRONZE_WORKING) and not pTeamTechs:HasTech(TECH_WOODEN_FORT) then
+		pTeamTechs:SetHasTech(TECH_WOODEN_FORT, true)
+	end
 end
 
 local function HasGarrison(pPlot, iPlayer)
@@ -108,6 +133,7 @@ local function OnPlayerDoTurn(iPlayer)
 	if not IsFrontierPower(iPlayer) then return end
 	local pPlayer = Players[iPlayer]
 	local iNumPlots = Map.GetNumPlots()
+	GrantWoodenFort(pPlayer)
 
 	-- 1. Forts take and hold land.
 	for idx = 0, iNumPlots - 1 do
@@ -137,20 +163,21 @@ local function OnPlayerDoTurn(iPlayer)
 	end
 
 	-- 4. Tribute and upkeep from what is still frontier.
-	local iYieldTotal, iTiles, iForts = 0, 0, 0
+	local iTributeTimes100, iTiles, iForts = 0, 0, 0
 	for idx = 0, iNumPlots - 1 do
 		local pPlot = Map.GetPlotByIndex(idx)
 		if IsFrontier(pPlot, iPlayer) then
 			iTiles = iTiles + 1
 			if IsIntactFort(pPlot) then iForts = iForts + 1 end
+			local iPercent = HasFortSupport(pPlot, iPlayer, true) and TRIBUTE_PERCENT or WOODEN_TRIBUTE_PERCENT
 			for _, eYield in ipairs(TRIBUTE_YIELDS) do
-				iYieldTotal = iYieldTotal + pPlot:GetYield(eYield)
+				iTributeTimes100 = iTributeTimes100 + pPlot:GetYield(eYield) * iPercent
 			end
 		end
 	end
 	if iTiles == 0 then return end
 
-	local iTribute = math.floor(iYieldTotal * TRIBUTE_PERCENT / 100)
+	local iTribute = math.floor(iTributeTimes100 / 100)
 	local iUpkeep  = iForts * FORT_UPKEEP
 	local iNet     = iTribute - iUpkeep
 	if iNet < 0 then
@@ -169,7 +196,7 @@ end
 GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn)
 
 local function OnBuildFinished(iPlayer, iX, iY, eImprovement)
-	if eImprovement ~= IMPROVEMENT_FORT or not IsFrontierPower(iPlayer) then return end
+	if not IsFortType(eImprovement) or not IsFrontierPower(iPlayer) then return end
 	local pPlot = Map.GetPlot(iX, iY)
 	if pPlot == nil or pPlot:IsWater() then return end
 	if pPlot:GetOwner() == -1 then
@@ -195,4 +222,4 @@ local function OnPlayerCityFounded(iPlayer, iX, iY)
 end
 GameEvents.PlayerCityFounded.Add(OnPlayerCityFounded)
 
-print("Spheres of Influence loaded: frontier radius " .. FRONTIER_RADIUS .. ", tribute " .. TRIBUTE_PERCENT .. "%")
+print("Spheres of Influence loaded: frontier radius " .. FRONTIER_RADIUS .. ", tribute " .. TRIBUTE_PERCENT .. "%, wooden fort " .. (IMPROVEMENT_WOODEN_FORT and "ready" or "MISSING"))

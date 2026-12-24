@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wooden fort: an early, weaker fort that claims frontier.
+
+     These rows load in every game while the pack is installed, whether or not
+     the Spheres of Influence option is ticked, and the game gives scripts no
+     way to forbid a worker build. So the build needs TECH_CIV51_SOI, which
+     nobody can research. SOI_Main.lua, which only runs when the option is
+     ticked, gives it to each team that knows Bronze Working.
+
+     One bad row makes the game discard the whole file this is packed into. -->
+<GameData>
+	<Technologies>
+		<Row>
+			<Type>TECH_CIV51_SOI</Type>
+			<Description>TXT_KEY_TECH_CIV51_SOI_TITLE</Description>
+			<Civilopedia>TXT_KEY_TECH_CIV51_SOI_DESC</Civilopedia>
+			<Help>TXT_KEY_TECH_CIV51_SOI_DESC</Help>
+			<Cost>55</Cost>
+			<Era>ERA_ANCIENT</Era>
+			<Disable>true</Disable>
+			<!-- Far above the visible part of the technology tree. -->
+			<GridX>2</GridX>
+			<GridY>-40</GridY>
+			<Quote>TXT_KEY_TECH_CIV51_SOI_DESC</Quote>
+			<PortraitIndex>5</PortraitIndex>
+			<IconAtlas>TECH_ATLAS_1</IconAtlas>
+		</Row>
+	</Technologies>
+	<Improvements>
+		<Row>
+			<Type>IMPROVEMENT_CIV51_WOODEN_FORT</Type>
+			<Description>TXT_KEY_IMPROVEMENT_CIV51_WOODEN_FORT</Description>
+			<Civilopedia>TXT_KEY_IMPROVEMENT_CIV51_WOODEN_FORT_TEXT</Civilopedia>
+			<ArtDefineTag>ART_DEF_IMPROVEMENT_FORT</ArtDefineTag>
+			<DestroyedWhenPillaged>true</DestroyedWhenPillaged>
+			<BuildableOnResources>true</BuildableOnResources>
+			<OutsideBorders>true</OutsideBorders>
+			<DefenseModifier>20</DefenseModifier>
+			<RequiresXAdjacentLand>-1</RequiresXAdjacentLand>
+			<PortraitIndex>24</PortraitIndex>
+			<IconAtlas>TERRAIN_ATLAS</IconAtlas>
+		</Row>
+	</Improvements>
+	<Improvement_ValidTerrains>
+		<Row>
+			<ImprovementType>IMPROVEMENT_CIV51_WOODEN_FORT</ImprovementType>
+			<TerrainType>TERRAIN_GRASS</TerrainType>
+		</Row>
+		<Row>
+			<ImprovementType>IMPROVEMENT_CIV51_WOODEN_FORT</ImprovementType>
+			<TerrainType>TERRAIN_PLAINS</TerrainType>
+		</Row>
+		<Row>
+			<ImprovementType>IMPROVEMENT_CIV51_WOODEN_FORT</ImprovementType>
+			<TerrainType>TERRAIN_DESERT</TerrainType>
+		</Row>
+		<Row>
+			<ImprovementType>IMPROVEMENT_CIV51_WOODEN_FORT</ImprovementType>
+			<TerrainType>TERRAIN_TUNDRA</TerrainType>
+		</Row>
+		<Row>
+			<ImprovementType>IMPROVEMENT_CIV51_WOODEN_FORT</ImprovementType>
+			<TerrainType>TERRAIN_SNOW</TerrainType>
+		</Row>
+	</Improvement_ValidTerrains>
+	<Builds>
+		<Row>
+			<Type>BUILD_CIV51_WOODEN_FORT</Type>
+			<Description>TXT_KEY_BUILD_CIV51_WOODEN_FORT</Description>
+			<Help>TXT_KEY_BUILD_CIV51_WOODEN_FORT_HELP</Help>
+			<Recommendation>TXT_KEY_BUILD_CIV51_WOODEN_FORT_REC</Recommendation>
+			<Time>500</Time>
+			<PrereqTech>TECH_CIV51_SOI</PrereqTech>
+			<ImprovementType>IMPROVEMENT_CIV51_WOODEN_FORT</ImprovementType>
+			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
+			<IconIndex>30</IconIndex>
+			<IconAtlas>UNIT_ACTION_ATLAS</IconAtlas>
+		</Row>
+	</Builds>
+	<BuildFeatures>
+		<Row>
+			<BuildType>BUILD_CIV51_WOODEN_FORT</BuildType>
+			<FeatureType>FEATURE_JUNGLE</FeatureType>
+			<PrereqTech>TECH_BRONZE_WORKING</PrereqTech>
+			<Time>700</Time>
+		</Row>
+		<Row>
+			<BuildType>BUILD_CIV51_WOODEN_FORT</BuildType>
+			<FeatureType>FEATURE_FOREST</FeatureType>
+			<PrereqTech>TECH_MINING</PrereqTech>
+			<Time>400</Time>
+		</Row>
+		<Row>
+			<BuildType>BUILD_CIV51_WOODEN_FORT</BuildType>
+			<FeatureType>FEATURE_MARSH</FeatureType>
+			<PrereqTech>TECH_MASONRY</PrereqTech>
+			<Time>600</Time>
+		</Row>
+	</BuildFeatures>
+	<Unit_Builds>
+		<Row>
+			<UnitType>UNIT_WORKER</UnitType>
+			<BuildType>BUILD_CIV51_WOODEN_FORT</BuildType>
+		</Row>
+		<Row>
+			<UnitType>UNIT_ROMAN_LEGION</UnitType>
+			<BuildType>BUILD_CIV51_WOODEN_FORT</BuildType>
+		</Row>
+	</Unit_Builds>
+	<Language_en_US>
+		<Row Tag="TXT_KEY_TECH_CIV51_SOI_TITLE">
+			<Text>Bronze Working, with Spheres of Influence on</Text>
+		</Row>
+		<Row Tag="TXT_KEY_TECH_CIV51_SOI_DESC">
+			<Text>Not a real technology. In games with the Spheres of Influence option ticked, you get it a turn after Bronze Working, and it lets Workers build Wooden Forts.</Text>
+		</Row>
+		<Row Tag="TXT_KEY_IMPROVEMENT_CIV51_WOODEN_FORT">
+			<Text>Wooden Fort</Text>
+		</Row>
+		<Row Tag="TXT_KEY_IMPROVEMENT_CIV51_WOODEN_FORT_TEXT">
+			<Text>A palisade that claims the unowned land within 2 tiles as frontier. It gives units a 20% defensive bonus. Frontier held only by Wooden Forts pays a smaller tribute than land held by a Fort.</Text>
+		</Row>
+		<Row Tag="TXT_KEY_BUILD_CIV51_WOODEN_FORT">
+			<Text>Construct a [LINK=IMPROVEMENT_CIV51_WOODEN_FORT]Wooden Fort[\LINK]</Text>
+		</Row>
+		<Row Tag="TXT_KEY_BUILD_CIV51_WOODEN_FORT_HELP">
+			<Text>Claims the unowned land within 2 tiles as frontier. Units in it get a 20% defensive bonus. Costs 1 [ICON_GOLD] Gold per turn, and pays a tribute from the frontier it holds.</Text>
+		</Row>
+		<Row Tag="TXT_KEY_BUILD_CIV51_WOODEN_FORT_REC">
+			<Text>It will claim the land around it as frontier</Text>
+		</Row>
+	</Language_en_US>
+</GameData>

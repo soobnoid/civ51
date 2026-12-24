@@ -10,7 +10,7 @@ See [MAC_TESTING.md](MAC_TESTING.md) for the test procedure on a Mac.
 
 | Piece | State |
 | --- | --- |
-| Spheres of Influence (frontier borders) | First version written. Not yet run in the game. |
+| Spheres of Influence (frontier borders) | Loads and runs in single player on the Mac. The frontier rules, wooden fort and map colours have only been tested outside the game. |
 | Multiplayer scenarios | Scramble for Africa plays over LAN between Windows (host) and a native Mac: 3 turns with no sync mismatches (23 Dec 2026). Longer games not yet tried on the current version. See "Scenario packs". |
 | Cross-platform play, Windows and Linux | Relies on [MPPatch](https://github.com/Lymia/MPPatch). Not yet tested by us. |
 | Mods in multiplayer without MPPatch (DLC pack) | Works in single player on Windows and over LAN between Windows and a native Mac. Linux untested. See "DLC pack". |
@@ -71,7 +71,9 @@ A frontier tile is land inside your borders that no city works. It is how the mo
 Current rules, in [SpheresOfInfluence/SOI_Main.lua](SpheresOfInfluence/SOI_Main.lua):
 
 - A fort claims the unowned land within 2 tiles as frontier. You can build a fort on unclaimed land, or garrison an abandoned one.
-- Frontier pays 25% of its tile yields as gold. Each frontier fort costs 1 gold per turn.
+- A Wooden Fort claims the same land. Workers can build it from Bronze Working on, and it gives a 20% defence bonus.
+- Frontier pays 25% of its tile yields as gold, or 10% where only Wooden Forts are in range. Each frontier fort costs 1 gold per turn.
+- Frontier is tinted in its owner's colour. Drawing is kept apart from the rules, in [SOI_Overlay.lua](SpheresOfInfluence/SOI_Overlay.lua).
 - Frontier with no intact fort in range is lost.
 - Cities absorb frontier: tiles next to a city at once, then one more tile within 3 of each city every 5 turns.
 

@@ -42,8 +42,14 @@ One fort can grow in place, so that holding a border is a choice about how much 
 
 - A march is a city, so it would absorb the frontier around it. Should a march instead keep its frontier, and extend it?
 - Must it follow the minimum distance between cities, which is 3 tiles?
-- Can a march later become a full city, and at what price?
-- What stops a player from building only marches? A limit per ordinary city is the simplest answer.
+
+**Keeping marches in balance**
+
+- **Marches cost less than cities, up to a point.** In the stock game each extra city raises policy costs by 10% and technology costs by 5% on most map sizes. A march should add less than that at first, and more with each march beyond a sensible number. That leaves room for playing wide with many small towns, without making it free.
+- **A march has to be on a border.** One surrounded by its owner's land on all sides guards nothing, so it should cost more still. That pushes the player to promote it.
+- **Promotion to a full city costs a lot of gold.** It is meant for the settlement that has outgrown its purpose, not as a cheap way to found cities.
+
+The numbers need play testing. Buildings can already raise policy costs, so a march's own building can do that part. Nothing equivalent exists for technology costs, so that may have to be a small loss of science instead.
 
 These are sketches, not designs. For each one, the test is whether it gives the player a new decision, and not just another bonus.
 
@@ -68,10 +74,11 @@ These are sketches, not designs. For each one, the test is whether it gives the 
 **What it needs**
 
 - A Mediterranean map. No stock map is named for it. Check first how much of the sea the "Into the Renaissance" map covers. Otherwise it has to be drawn.
-- Venice able to hold several cities. In the stock game it cannot found or annex any.
 - Galley warfare that matters: boarding, rowing in calm water, raiding for captives. This is the largest new piece.
 - North African corsairs as an Ottoman ally. Tunis and Algiers are not city-states in the stock game.
 - A way to win. For example, points for holding key fortresses, with a fixed last turn.
+
+**Venice holds one city, on purpose.** In the stock game Venice cannot found or annex cities. Here that is the point of playing it: a power whose influence reaches far beyond its proper borders. It would live off frontier, island fortresses, protectorates and trade, which makes it the best test of whether those systems can carry a whole civ. The open question is whether its fortresses, such as Cyprus and Crete, are frontier forts, marches or protectorates.
 
 **A small first version:** Spain, Venice and the Ottomans, with the city-states above, a hand-drawn map and stock units. Add the rest once that is fun.
 

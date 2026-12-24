@@ -7,8 +7,8 @@ The goal of this stretch: turn Spheres of Influence on with a checkbox, see the 
 | Step | Result | Depends on |
 | --- | --- | --- |
 | 1. Checkbox (**works**, 24 Dec 2026) | Spheres of Influence can be switched on in a normal game | |
-| 2. Frontier colours | Frontier tiles are tinted in their owner's colour | 1 |
-| 2b. Wooden fort | Frontier can be claimed in the Ancient era | 1 |
+| 2. Frontier colours (**built**, not yet seen in the game) | Frontier tiles are tinted in their owner's colour | 1 |
+| 2b. Wooden fort (**built**, not yet seen in the game) | Frontier can be claimed in the Ancient era | 1 |
 | 3. Console | Typed commands set up a situation and run turns | 1 |
 | 4. Frontier test pass | The rules are checked and fixed | 2, 3 |
 | 5. Loader | One manifest per mod, a registry, dependencies | Best after 4 |
@@ -54,7 +54,9 @@ Tint each frontier tile with its owner's colour, light and see-through, so it re
 - Redraw after a turn, a finished fort, a new or captured city, and loading a save.
 - Use our own style name if the game accepts one, so that clearing the overlay does not remove the game's own highlights.
 
-**To find out:** whether `SampleFilledHex` works in the released game, whether a pack can add a style, and how it looks in strategic view.
+**Built** in [SOI_Overlay.lua](SpheresOfInfluence/SOI_Overlay.lua). It draws a see-through fill (`SampleFilledHex`) and an outline (`TempBorder`), two styles the stock game does not use. Transparency and lightness are set at the top of the file.
+
+**To find out:** whether the fill takes our colour, or stays the black its style is defined with. The outline is there in case it does. Also how it looks in strategic view.
 
 **Done when** frontier can be told apart from city land at a glance, on both light and dark terrain, and the tint goes away when the land is lost.
 
@@ -64,17 +66,21 @@ A weaker early fort, so the frontier matters from the Ancient era and can be tes
 
 | | Wooden fort | Fort (stock) |
 | --- | --- | --- |
-| Technology | Bronze Working (suggested) | Engineering |
-| Defence bonus | About 20% | 50% |
+| Technology | Bronze Working | Engineering |
+| Defence bonus | 20% | 50% |
 | Claims frontier | Yes, within 2 tiles | Yes, within 2 tiles |
+| Tribute | 10% of yields | 25% of yields |
+| Upkeep | 1 gold per turn | 1 gold per turn |
 
 Bronze Working is in the second column of the technology tree, about midway through the era, and suits a military building. Masonry comes at the same point, but suggests stone.
+
+**Why the tribute is lower.** At 25%, 19 tiles would pay about 7 to 9 gold a turn, which is far too much this early. At 10% it is about 2 or 3.
 
 **How.** Add an improvement and a worker build in XML, reusing the stock fort's model for now. Then have the mod treat both as forts. Building over a wooden fort with a stone one must keep the frontier.
 
 **Watch for**
 
-- Database changes apply to every game while the pack is installed, even with the box unticked, and the game gives scripts no way to forbid a worker build. One way round it: make the build need a hidden technology that nobody can research. When the mod is on, its script grants that technology to each team that knows Bronze Working. When it is off, the build never appears. Try this first, because later mods will need the same trick.
+- Database changes apply to every game while the pack is installed, even with the box unticked, and the game gives scripts no way to forbid a worker build. One way round it: make the build need a hidden technology that nobody can research. When the mod is on, its script grants that technology to each team that knows Bronze Working. When it is off, the build cannot be used, but it probably still shows as a greyed-out button whose tooltip explains why. Later mods can use the same trick.
 - Claiming up to 19 tiles this early is strong. If it proves too much, try a claim radius of 1, a higher upkeep, or losing the land when the fort has no garrison.
 - The stock AI will not know why to build one.
 
