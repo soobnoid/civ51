@@ -19,9 +19,31 @@ Spheres of Influence is the first step. It adds land that a state holds but no c
 | Kind | Idea | What makes it different to play |
 | --- | --- | --- |
 | **Frontier** (first version written) | Land claimed by a fort | Cheap to take, pays little, lost with its fort |
-| **March** | Frontier under a military governor | Stronger defence and cheaper troops, less income |
+| **March** | A fort grown into a small military town | Strong defence and little unhappiness, but poor income and limited growth |
 | **Colony** | A distant settlement tied to home | Sends goods home, depends on sea routes, may break away |
 | **Protectorate** | A city-state or weak civ under protection | Keeps its own rule, gives up its foreign policy |
+
+### From wooden fort to march
+
+One fort can grow in place, so that holding a border is a choice about how much to invest:
+
+| Stage | Available from | What it adds |
+| --- | --- | --- |
+| **Wooden fort** | Ancient era | Claims frontier. Small defence bonus |
+| **Fort** | Engineering | The stock defence bonus |
+| **Holdfast** | Medieval era (to decide) | Stronger still, perhaps with a permanent garrison or better frontier income |
+| **March** | Renaissance (to decide) | Becomes a town: works land and trains troops |
+
+**What a march trades away.** Compared with a city it has less unhappiness and more defence, but gets less from its land. Growth slows sharply past a certain size, with 6 as a starting guess.
+
+**How it could be built.** A march would be a real city holding a special building that ordinary cities cannot have. The game's building data already covers defence, extra hit points and unhappiness. Slower growth past size 6 needs a script that removes some stored food each turn. The upgrade should be a worker build, because the game already keeps those in step in multiplayer.
+
+**Open questions**
+
+- A march is a city, so it would absorb the frontier around it. Should a march instead keep its frontier, and extend it?
+- Must it follow the minimum distance between cities, which is 3 tiles?
+- Can a march later become a full city, and at what price?
+- What stops a player from building only marches? A limit per ordinary city is the simplest answer.
 
 These are sketches, not designs. For each one, the test is whether it gives the player a new decision, and not just another bonus.
 
@@ -29,7 +51,29 @@ These are sketches, not designs. For each one, the test is whether it gives the 
 
 **Decided (24 Dec 2026): build a scenario that starts around 1500 first**, before reworking the full game. It starts in the era we care about, so ideas can be tried quickly, and the parts that work can move into the full game later.
 
-A first version needs little: a map, 4 to 6 civs with cities already founded, starting technologies around Gunpowder, unclaimed land worth fighting over, and an end date. Where to set it is open. It needs neighbours on land for marches, and distant coasts for colonies.
+### Holy League against the Ottomans
+
+**Leading idea (24 Dec 2026):** the war for the Mediterranean, about 1530 to 1571. It runs from the rise of the Ottoman fleet, through the siege of Malta in 1565, to Cyprus and the battle of Lepanto. The stock game has nothing on this war. The closest is "Into the Renaissance", which covers medieval Europe and is worth studying first.
+
+**Why it suits the project:** galleys, island fortresses, sieges and contested borders are pike and shot and frontier in one map. Hungary, Dalmatia and North Africa are natural frontiers, and the Knights of Malta or Ragusa are natural protectorates.
+
+**What the game already has**
+
+| Side | Civs | City-states |
+| --- | --- | --- |
+| Holy League | Spain (Tercio), Venice (Great Galleass), perhaps Austria | Genoa, Vatican City, Valletta (Malta), Florence, Milan |
+| Ottomans | Ottomans (Janissary, Sipahi) | |
+| Between them | France or Morocco | Ragusa |
+
+**What it needs**
+
+- A Mediterranean map. No stock map is named for it. Check first how much of the sea the "Into the Renaissance" map covers. Otherwise it has to be drawn.
+- Venice able to hold several cities. In the stock game it cannot found or annex any.
+- Galley warfare that matters: boarding, rowing in calm water, raiding for captives. This is the largest new piece.
+- North African corsairs as an Ottoman ally. Tunis and Algiers are not city-states in the stock game.
+- A way to win. For example, points for holding key fortresses, with a fixed last turn.
+
+**A small first version:** Spain, Venice and the Ottomans, with the city-states above, a hand-drawn map and stock units. Add the rest once that is fun.
 
 Smaller scenarios for testing, each built to exercise one thing:
 
@@ -106,6 +150,6 @@ protectorates (stands alone)
 
 1. **When does the focus start?** At Gunpowder, or earlier, so there is time to prepare?
 2. **Rework the era for everyone, or as options?** Separate checkboxes are flexible. One combined "early modern" setting is easier to balance.
-3. **Where is the 1500 scenario set?** A real region, or an invented map?
+3. **How much of the Mediterranean should the scenario cover?** The central sea alone keeps it small. Adding Spain and the Levant makes it grander and slower.
 4. **Do marches, colonies and protectorates come from Spheres of Influence, or beside it?** The graph above assumes marches and colonies need it.
 5. **How historical should it be?** Real units and names, or general rules that fit any civ?

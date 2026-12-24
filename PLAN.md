@@ -6,8 +6,9 @@ The goal of this stretch: turn Spheres of Influence on with a checkbox, see the 
 
 | Step | Result | Depends on |
 | --- | --- | --- |
-| 1. Checkbox | Spheres of Influence can be switched on in a normal game | |
+| 1. Checkbox (**works**, 24 Dec 2026) | Spheres of Influence can be switched on in a normal game | |
 | 2. Frontier colours | Frontier tiles are tinted in their owner's colour | 1 |
+| 2b. Wooden fort | Frontier can be claimed in the Ancient era | 1 |
 | 3. Console | Typed commands set up a situation and run turns | 1 |
 | 4. Frontier test pass | The rules are checked and fixed | 2, 3 |
 | 5. Loader | One manifest per mod, a registry, dependencies | Best after 4 |
@@ -24,12 +25,12 @@ node tools/make-dlc.js --install
 
 **Where to look.** Single Player → Set Up Game → Advanced Setup, in the list of game options: "Spheres of Influence (demo)". It is off by default. In multiplayer it is among the host's game options.
 
-**Not yet confirmed.** The built pack contains the option, and the stock setup screen lists every visible option, but nobody has yet seen the box in the game.
+**Confirmed on the Mac (24 Dec 2026).** The box appears, the mod loads, and 4 turns ran with no script errors. No frontier was seen, because a fort needs Engineering.
 
 **Done when**
 
-- [ ] The box appears in Advanced Setup.
-- [ ] With it ticked, `Lua.log` has `soi_main` after `on=` in the `CIV51PACK` line, and "Spheres of Influence loaded".
+- [x] The box appears in Advanced Setup.
+- [x] With it ticked, `Lua.log` has `soi_main` after `on=` in the `CIV51PACK` line, and "Spheres of Influence loaded".
 - [ ] With it unticked, `soi_main` is after `off=`.
 
 If the box does not appear, look in `Database.log` first. One bad entry makes the game discard the whole override file.
@@ -56,6 +57,28 @@ Tint each frontier tile with its owner's colour, light and see-through, so it re
 **To find out:** whether `SampleFilledHex` works in the released game, whether a pack can add a style, and how it looks in strategic view.
 
 **Done when** frontier can be told apart from city land at a glance, on both light and dark terrain, and the tint goes away when the land is lost.
+
+## 2b. Wooden fort
+
+A weaker early fort, so the frontier matters from the Ancient era and can be tested without playing to Engineering.
+
+| | Wooden fort | Fort (stock) |
+| --- | --- | --- |
+| Technology | Bronze Working (suggested) | Engineering |
+| Defence bonus | About 20% | 50% |
+| Claims frontier | Yes, within 2 tiles | Yes, within 2 tiles |
+
+Bronze Working is in the second column of the technology tree, about midway through the era, and suits a military building. Masonry comes at the same point, but suggests stone.
+
+**How.** Add an improvement and a worker build in XML, reusing the stock fort's model for now. Then have the mod treat both as forts. Building over a wooden fort with a stone one must keep the frontier.
+
+**Watch for**
+
+- Database changes apply to every game while the pack is installed, even with the box unticked, and the game gives scripts no way to forbid a worker build. One way round it: make the build need a hidden technology that nobody can research. When the mod is on, its script grants that technology to each team that knows Bronze Working. When it is off, the build never appears. Try this first, because later mods will need the same trick.
+- Claiming up to 19 tiles this early is strong. If it proves too much, try a claim radius of 1, a higher upkeep, or losing the land when the fort has no garrison.
+- The stock AI will not know why to build one.
+
+**Done when** a worker can build one after Bronze Working, it claims frontier, and it cannot be built in a game with the box unticked.
 
 ## 3. Console
 
@@ -95,6 +118,7 @@ For `run`, try ending the player's turn repeatedly before trying autoplay. It ke
 Build the small Borderland map from [DIRECTION.md](DIRECTION.md#scenarios): two civs with empty land between them. Then run each case with the console and fix what breaks. The expected results are what [SOI_Main.lua](SpheresOfInfluence/SOI_Main.lua) is written to do.
 
 - [ ] A fort finished on unclaimed land claims it, and the unowned land within 2 tiles.
+- [ ] A wooden fort does the same, and upgrading it to a fort keeps the frontier.
 - [ ] A fort does not take water, or land another player owns.
 - [ ] Pillaging the only fort in range releases the frontier on the owner's next turn.
 - [ ] Garrisoning an abandoned fort takes it over.
