@@ -81,8 +81,11 @@ Bronze Working is in the second column of the technology tree, about midway thro
 **Watch for**
 
 - Database changes apply to every game while the pack is installed, even with the box unticked, and the game gives scripts no way to forbid a worker build. One way round it: make the build need a hidden technology that nobody can research. When the mod is on, its script grants that technology to each team that knows Bronze Working. When it is off, the build cannot be used, but it probably still shows as a greyed-out button whose tooltip explains why. Later mods can use the same trick.
+- **Known gap:** a game that starts in the Classical era or later hands every team all earlier technologies, the hidden one included. So with the box unticked, a later start still allows the wooden fort. It gives its defence bonus but claims nothing.
 - Claiming up to 19 tiles this early is strong. If it proves too much, try a claim radius of 1, a higher upkeep, or losing the land when the fort has no garrison.
 - The stock AI will not know why to build one.
+
+**Quick way to test it:** set the starting era to Classical in Advanced Setup. You begin with a Worker and the wooden fort already unlocked.
 
 **Done when** a worker can build one after Bronze Working, it claims frontier, and it cannot be built in a game with the box unticked.
 

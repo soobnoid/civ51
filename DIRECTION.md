@@ -45,8 +45,8 @@ One fort can grow in place, so that holding a border is a choice about how much 
 
 **Keeping marches in balance**
 
-- **Marches cost less than cities, up to a point.** In the stock game each extra city raises policy costs by 10% and technology costs by 5% on most map sizes. A march should add less than that at first, and more with each march beyond a sensible number. That leaves room for playing wide with many small towns, without making it free.
-- **A march has to be on a border.** One surrounded by its owner's land on all sides guards nothing, so it should cost more still. That pushes the player to promote it.
+- **Marches cost less than cities, up to a point.** In the stock game each extra city raises policy costs by 10% and technology costs by 5% on most map sizes. The first few marches should add only a little. After that the cost climbs quickly, until a march costs more than a city would. That leaves room for playing wide with many small towns, without making it free.
+- **A march has to be on a border.** One surrounded by its owner's land on all sides guards nothing, so it always carries an extra cost, even if it is the player's only march. That pushes the player to promote it.
 - **Promotion to a full city costs a lot of gold.** It is meant for the settlement that has outgrown its purpose, not as a cheap way to found cities.
 
 The numbers need play testing. Buildings can already raise policy costs, so a march's own building can do that part. Nothing equivalent exists for technology costs, so that may have to be a small loss of science instead.
