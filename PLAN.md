@@ -212,8 +212,11 @@ This recolours the game's own forest textures when the pack is built, and keeps 
 
 **Fourth try:** the test now puts its textures in `Resource/Overrides`. The installer removes them again on the next `--install` or `--uninstall`.
 
-- [ ] Look at a forest and a jungle again. If they have changed colour, this is the way to ship textures, with no settings to change.
-- [ ] If not, build an archive and list it under `<Paks>`.
+**Result:** still normal. Parked for now (25 Dec 2026).
+
+**Possible side effect.** The game ran once with the folder in place. The next day it quit while loading, with `Failed to Load database` in `Database.log`. The cause is not known. The textures have been removed, so do not use `--texture-test` again until this is understood.
+
+- [ ] Next idea: build an archive of our own and list it under `<Paks>`, as the stock DLC does. The packer can already read the format.
 - [ ] If so, try a sharper forest and jungle first. See [DIRECTION.md](DIRECTION.md#graphics).
 
 ## 5. Loader
