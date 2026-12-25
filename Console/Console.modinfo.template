@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="2f0c9a61-83d4-4f0e-b1c7-6d1e5a7b9c40" version="1">
+  <Properties>
+    <Name>Test Console</Name>
+    <Stability>Alpha</Stability>
+    <Teaser>Typed commands for testing mods.</Teaser>
+    <Description>A small console for testing mods in single player: place forts, units and cities, reveal the map, run turns by themselves, and run Lua.</Description>
+    <Authors>civ51</Authors>
+    <HideSetupGame>0</HideSetupGame>
+    <AffectsSavedGames>1</AffectsSavedGames>
+    <MinCompatibleSaveVersion>0</MinCompatibleSaveVersion>
+    <SupportsSinglePlayer>1</SupportsSinglePlayer>
+    <SupportsMultiplayer>0</SupportsMultiplayer>
+    <SupportsHotSeat>0</SupportsHotSeat>
+    <SupportsMac>1</SupportsMac>
+    <ReloadAudioSystem>0</ReloadAudioSystem>
+    <ReloadLandmarkSystem>0</ReloadLandmarkSystem>
+    <ReloadStrategicViewSystem>0</ReloadStrategicViewSystem>
+    <ReloadUnitSystem>0</ReloadUnitSystem>
+  </Properties>
+  <Dependencies />
+  <References />
+  <Blocks />
+  <Files>
+    <File md5="{{MD5:Console_Main.lua}}" import="0">Console_Main.lua</File>
+    <File md5="{{MD5:Console_Main.xml}}" import="0">Console_Main.xml</File>
+  </Files>
+  <Actions />
+  <EntryPoints>
+    <EntryPoint type="InGameUIAddin" file="Console_Main.xml">
+      <Name>Test Console</Name>
+      <Description>Typed commands for testing mods</Description>
+    </EntryPoint>
+  </EntryPoints>
+</Mod>

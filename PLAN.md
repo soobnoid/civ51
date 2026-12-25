@@ -7,11 +7,13 @@ The goal of this stretch: turn Spheres of Influence on with a checkbox, see the 
 | Step | Result | Depends on |
 | --- | --- | --- |
 | 1. Checkbox (**works**, 24 Dec 2026) | Spheres of Influence can be switched on in a normal game | |
-| 2. Frontier colours (**second version built**, not yet seen in the game) | Frontier tiles are tinted in their owner's colour | 1 |
+| 2. Frontier colours (**works**, 24 Dec 2026) | Frontier tiles are tinted in their owner's colour | 1 |
 | 2b. Wooden fort (**works**, 24 Dec 2026) | Frontier can be claimed in the Ancient era | 1 |
-| 3. Console | Typed commands set up a situation and run turns | 1 |
+| 3. Console (**built**, not yet tried in the game) | Typed commands set up a situation and run turns | 1 |
 | 4. Frontier test pass | The rules are checked and fixed | 2, 3 |
+| 4b. Frontier resources | Strategic and luxury resources on frontier are worth something | 4 |
 | 5. Loader | One manifest per mod, a registry, dependencies | Best after 4 |
+| 6. First event mod | Small random events, as a first user of the loader | 5 |
 
 Steps 1 to 4 come first because they are small, and because they show what the loader has to offer mods. If a second real mod starts before step 4 is finished, move step 5 up.
 
@@ -56,16 +58,16 @@ Tint each frontier tile with its owner's colour, light and see-through, so it re
 
 **First version (24 Dec 2026):** nothing visible in the game, although the log shows it drew 13 tiles. The game takes a colour from a script only for `HexContour` styles. `SampleFilledHex` ignores it, and the outline was too faint.
 
-**Second version:** the pack now carries its own copy of `Highlights.xml`, with styles listed in [pack.json](SpheresOfInfluence/pack.json):
+**Second version (works, 24 Dec 2026):** the pack now carries its own copy of `Highlights.xml`, with styles listed in [pack.json](SpheresOfInfluence/pack.json):
 
 - a solid tint over the tile, in the owner's colour
 - a gold line around the whole frontier, so it is outlined separately from city land
 
 The game's own border still runs around everything the player owns, because the game only knows one owner per tile.
 
-**Fog of war:** claimed land should be in sight by the published rules, but a player reported that it was not. Claiming now reveals the land, and the overlay logs how many of the player's frontier tiles are in sight (`mine=` and `insight=` in the `SOIOVERLAY` line). If `insight` is lower, the game is not giving sight. If they match, it is a drawing problem.
+**Fog of war** lifts over claimed land. The log shows every frontier tile in sight.
 
-**To find out:** whether the game uses the pack's styles. If it does not, the tint shows as a ring inside each tile and the gold line is missing.
+**Known flaw:** the gold line and the game's own border cross each other in places, because each is smoothed into its own curve. The gold line is now half as thick. If that is not enough, the next thing to try is the pack's own copy of `CultureBorders.xml`, which holds the width and randomness of the game's borders.
 
 **Done when** frontier can be told apart from city land at a glance, on both light and dark terrain, and the tint goes away when the land is lost.
 
@@ -100,36 +102,32 @@ Bronze Working is in the second column of the technology tree, about midway thro
 
 ## 3. Console
 
-**What the game has**
+**Built** in [Console/](Console/), as its own mod with its own checkbox, "Test console (civ51)". Tested in a simulated game, not yet in the real one.
 
-| Tool | State |
-| --- | --- |
-| FireTuner, the official Lua console | A separate Windows program. The Mac build has the `EnableTuner` setting and code for it, but we have not tested connecting. |
-| Debug menu | Ships with the game, including "Reveal All". It opens with `~`, but only when an internal debug flag is on. |
-| `Game.SetAIAutoPlay(turns)` | The AI plays for you. **Careful:** the published source shows that without a free observer slot it deletes the active player's units and cities. |
-| `Autorun` in `config.ini` | Plays by itself for a set number of turns. Untested. |
-
-**Plan.** Build a small console as its own mod: a text box in the game that runs our commands, and Lua. The game's Lua includes `loadstring`, which is what running typed Lua needs. The pack already replaces `InGame.lua`, so it can add a key to open the console, and one for the debug menu.
-
-First commands:
+Open it with the Console button at the bottom of the screen, or the `` ` `` key. Commands act on the tile under the mouse, which is outlined in white.
 
 | Command | Does |
 | --- | --- |
-| `run 20` | Ends 20 turns by itself, stopping if a script fails |
+| `help` | Lists the commands |
+| `run 20` | Plays 20 turns by itself, and reports the seconds per turn |
+| `wood`, `fort`, `raze` | Builds or removes a fort on the tile |
+| `unit pikeman 2`, `city` | Adds units or a city |
+| `gold 500`, `tech gunpowder` | Gives gold or a technology |
 | `reveal` | Shows the whole map |
-| `fort` | Puts a fort on the selected tile |
-| `unit <type>` | Adds a unit on the selected tile |
-| `city` | Founds a city on the selected tile |
-| `frontier` | Lists frontier tiles, forts and income per player |
+| `frontier` | Lists each player's frontier, forts and gold |
+| `at 23 14`, `here`, `mouse` | Fixes the tile, or lets it follow the mouse again |
 | `lua <code>` | Runs a line of Lua |
 
-For `run`, try ending the player's turn repeatedly before trying autoplay. It keeps the player in the game and avoids the observer slot problem.
+`run` picks the cheapest research, lets cities choose their own production, takes the first policy and promotion on offer, and skips units without orders. It stops and says why if the game wants any other decision.
 
-**Single player only.** A command runs on one machine, so in multiplayer it would put the players out of sync. The console must refuse to run there.
+It is off in multiplayer, because a command changes only one machine.
 
-**Later:** a file of commands that runs when a game starts, so a test needs no typing at all.
+**Not used:** the official console (FireTuner) is a separate Windows program. The game's own `SetAIAutoPlay` can delete the player's units and cities.
 
-**Done when** a test position can be set up and 20 turns run in under a minute.
+**To do**
+
+- [ ] Try it in the game. The things most likely to need fixing are the layout, the `` ` `` key on a Mac, and typed Lua.
+- [ ] A file of commands that runs when a game starts, so a test needs no typing.
 
 ## 4. Frontier test pass
 
@@ -147,6 +145,24 @@ Build the small Borderland map from [DIRECTION.md](DIRECTION.md#scenarios): two 
 - [ ] The rules feel worth having. Note what is dull or too strong.
 
 Then repeat a short game over LAN with Sync Probe running, and compare the logs.
+
+## 4b. Frontier resources
+
+Today a resource on frontier land gives its owner nothing, because the game only counts resources connected to a city.
+
+| Kind | Proposal | Starting value |
+| --- | --- | --- |
+| Strategic | You get a share of the amount, if the tile has the right improvement | Half, rounded down |
+| Luxury | You can import it for gold each turn, below the market price | 3 gold a turn |
+
+A luxury usually trades for about 7 gold a turn between friendly civs, so 2 would be very cheap. 3 still makes the frontier clearly worth holding.
+
+**How.** Hidden buildings in the capital can provide resources (`Building_ResourceQuantity`). The script sets how many there should be each turn from what is on the map. Nothing extra has to be saved, and every machine gets the same answer.
+
+**Open questions**
+
+- Does the import happen by itself, or does the player choose? Automatic is far simpler in multiplayer, and could stop when the treasury is empty.
+- Does a wooden fort allow imports, or only a stone one?
 
 ## 5. Loader
 
@@ -222,3 +238,12 @@ If a ticked mod needs one that is not ticked, the first version leaves it off an
 **To find out first:** whether `include` finds a file in our pack, and how two mod scripts can share a table. The game gives each script its own set of globals. If sharing does not work, `export` and `use` can go through `LuaEvents` instead.
 
 **Keep it small.** No version ranges and no downloading. Add a field when a mod needs it.
+
+## 6. First event mod
+
+Start with events that need no decision, so they work in multiplayer straight away. Each has a condition, a chance per turn, and an effect. Ideas and limits are in [DIRECTION.md](DIRECTION.md#events).
+
+- [ ] A windfall or a loss of gold
+- [ ] A luxury shipment for 30 turns, using the hidden buildings from step 4b
+- [ ] Barbarians at the border
+- [ ] A console command to fire an event by name

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Context ColorSet="Beige_Black" Font="TwCenMT16" FontStyle="Shadow">
+	<GridButton ID="OpenButton" Anchor="C,B" Offset="0,4" Size="150,27" Style="SmallButton" Font="TwCenMT16" String="Console"/>
+	<Grid ID="Panel" Anchor="C,T" Offset="0,60" Size="640,330" Padding="0,0" Style="GridBlack16" ConsumeMouseButton="1" ConsumeMouseOver="1" Hidden="1">
+		<Label ID="TileLabel" Anchor="L,T" Offset="14,10" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+		<GridButton ID="CloseButton" Anchor="R,T" Offset="10,6" Size="80,25" Style="SmallButton" Font="TwCenMT16" String="Close"/>
+		<ScrollPanel ID="Scroll" Anchor="L,T" Offset="14,38" Size="590,240" Vertical="1" AutoScrollBar="1">
+			<Stack ID="Output" Anchor="L,T" Offset="0,0" StackGrowth="Bottom" Padding="0"/>
+			<ScrollBar Offset="0,0" Style="VertSlider" Anchor="R,C" AnchorSide="O,I" Length="200"/>
+			<UpButton Offset="0,0" Style="ScrollBarUp" Anchor="R,T" AnchorSide="O,I"/>
+			<DownButton Offset="0,0" Style="ScrollBarDown" Anchor="R,B" AnchorSide="O,I"/>
+		</ScrollPanel>
+		<Box Anchor="L,B" Offset="14,12" Size="612,24" Color="255,255,200,255">
+			<Box Anchor="C,C" Size="610,22" Color="0,0,0,255">
+				<EditBox ID="Entry" Anchor="C,C" Size="604,22" Font="TwCenMT16" MaxLength="255"/>
+			</Box>
+		</Box>
+	</Grid>
+	<Instance Name="Line">
+		<Box ID="Box" Anchor="L,T" Size="580,20" Color="0,0,0,0">
+			<Label ID="Text" Anchor="L,C" Offset="2,0" WrapWidth="570" LeadingOffset="-4" Font="TwCenMT16" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+		</Box>
+	</Instance>
+</Context>

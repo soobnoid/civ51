@@ -1,0 +1,5 @@
+{
+  "option": "GAMEOPTION_CIV51_CONSOLE",
+  "label": "Test console (civ51)",
+  "help": "Adds a Console button at the bottom of the screen for testing mods: place forts and units, reveal the map, and run turns by themselves. Single player only."
+}

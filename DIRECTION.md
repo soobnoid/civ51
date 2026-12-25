@@ -46,7 +46,7 @@ One fort can grow in place, so that holding a border is a choice about how much 
 **Keeping marches in balance**
 
 - **Marches cost less than cities, up to a point.** In the stock game each extra city raises policy costs by 10% and technology costs by 5% on most map sizes. The first few marches should add only a little. After that the cost climbs quickly, until a march costs more than a city would. That leaves room for playing wide with many small towns, without making it free.
-- **A march has to be on a border.** One surrounded by its owner's land on all sides guards nothing, so it always carries an extra cost, even if it is the player's only march. That pushes the player to promote it.
+- **A march has to be on a border.** One surrounded by its owner's land on all sides guards nothing, so it always carries an extra cost, even if it is the player's only march. The cost lasts until the march is decommissioned, which gives the player a reason to act.
 - **A march can be decommissioned into a full city.** The option opens about 30 turns after the march is founded, roughly the length of a trade route. It costs gold and gives back some production, as soldiers become civilians.
 - **So conquest and settlers stay different.** A march that ends up deep inside your land is not a mistake: it did its job, and then becomes a city. In war that is a good way to expand. In peace it is slower and more awkward than sending settlers.
 
@@ -122,6 +122,66 @@ era pacing ← pike and shot units ← sieges → frontier
 protectorates (stands alone)
 ```
 
+## Coalitions
+
+Several powers joining against a strong one, or for mutual defence, as in Paradox games. The Holy League was exactly this, so the scenario is the natural place to try it.
+
+**First version**
+
+- A coalition has a target. A civ can join if it feels threatened: the target is much stronger, has taken cities nearby, or is at war with a friend.
+- Members go to war together, and cannot make a separate peace for a set number of turns.
+- It ends when the target is no longer a threat, or when the members fall out.
+
+The game already has declarations of war, defensive pacts and friendship to build on. The hard parts are the AI, which has to be told when to join and leave, and a screen that shows who is in and why.
+
+## Events
+
+Short stories that fire on a condition or at the start of a turn, and can lead to more.
+
+| Event | Feasible? |
+| --- | --- |
+| Gold gained or lost, once or per turn | Easy |
+| A luxury shipment for 30 turns from successful merchants | Easy, with the same trick as frontier resources |
+| Barbarians appear at your border | Easy |
+| A flood, or a new luxury resource | Likely. Terrain and resources can be changed by script |
+| A river moves | Unclear. The rules can change, but the map may not redraw it |
+| A great prince appears when you are badly losing a defensive war | Likely, as a new unit. It is a stronger great general, and nearby cities get science, culture and production |
+| A new city-state or civ appears mid-game | Hard. The game fixes its list of players at the start, so places would have to be held empty |
+
+The great prince is *Y Mab Darogan*, the "son of prophecy" of Welsh tradition: a deliverer who comes in the darkest hour. It suits a comeback mechanic.
+
+**Choices are the difficult part.** An event that asks a question has to send one player's answer to every machine, and scripts have no direct way to do that. Single player is fine. For multiplayer, start with events that have no choices, then look for something the game already sends that can carry an answer.
+
+**Events suit the loader well.** Each can be a small entry with a condition, a chance and an effect, so one mod can add events to another's list.
+
+## Speed
+
+**The goal:** shorter late game turns.
+
+A data-oriented rewrite of the game core, with its state laid out for the processor cache, is a sound technique, but it is not open to us from Lua. The units, cities and tiles live in compiled code, and a script can only ask for them one value at a time. Changing how they are stored means replacing the core library, which this project rules out because that only loads on Windows.
+
+What is open to us:
+
+1. **Measure first.** The console's `run` reports seconds per turn. Compare early and late game, with and without our mods.
+2. **Keep our own scripts fast.** This is where the technique does apply: scan the map once per turn into plain arrays, one per property, and share them between mods. Spheres of Influence scans the map several times per player per turn today, so it is the first candidate.
+3. **Read the core's source** to learn where turns go. If it is AI pathfinding or something like it, data changes may help, such as fewer units or simpler AI settings.
+4. **Try the game's own settings.** `config.ini` has some for how the core uses threads. Their effect is unknown.
+
+If a rewrite of the core ever looks worth it, it should be a separate project with its own rules.
+
+## Graphics
+
+**Settings first.** On the Mac we test on, anti-aliasing is off, shadows are off, and textures and water are at low settings. The game also runs at 1512 x 982 on a screen with more pixels than that. Raising those costs nothing and will do more than any mod.
+
+| Idea | Can a mod do it? |
+| --- | --- |
+| Sharper textures, better icons | Yes. The pack can replace files by name. Work, but no obstacle |
+| Terrain and border styling | Partly. The pack already adds tile styles, and other settings files look open |
+| DLSS, MetalFX temporal upscaling, modern anti-aliasing | No. They have to be built into the game's renderer, and need motion data that this one does not provide |
+| Simple upscaling or sharpening of the finished picture | Outside the game only. Tools for that exist on Windows and Linux |
+
+The Mac version draws with Metal, so a simpler upscaler is possible in principle, but only by changing the game program.
+
 ## Limits to design around
 
 - **No custom game core.** Those only load on Windows. Everything has to be Lua, XML or SQL, so some rules cannot be changed.
@@ -136,6 +196,7 @@ protectorates (stands alone)
 - A Frontiersman unit: bought with gold, walks to unclaimed land, and is used up to found an outpost. Replaces forts as the main way to claim.
 - Frontier that deepens by era, and a late step that turns settled frontier into ordinary land.
 - Teach the AI to claim frontier.
+- Resources on frontier land. See step 4b of the [plan](PLAN.md).
 - Make it work with Scramble for Africa. The scenario starts with owned land that belongs to no city, which the current rules would release on turn one.
 
 **Scramble for Africa**

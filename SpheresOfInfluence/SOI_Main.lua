@@ -214,6 +214,7 @@ local function OnBuildFinished(iPlayer, iX, iY, eImprovement)
 	end
 end
 GameEvents.BuildFinished.Add(OnBuildFinished)
+LuaEvents.Civ51BuildFinished.Add(OnBuildFinished)   -- sent by the test console, single player only
 
 -- A new city takes over the frontier tiles right next to it.
 local function OnPlayerCityFounded(iPlayer, iX, iY)

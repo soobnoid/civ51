@@ -4,6 +4,6 @@
   "help": "Forts claim the unowned land around them as frontier. Frontier pays a share of its yields as gold, and nearby cities absorb it over time.",
   "highlights": [
     { "name": "TempBorder", "type": "HexContour", "width": ".95", "texture": "Solid_Contour.dds" },
-    { "name": "CIV51_FRONTIER_LINE", "type": "SplineBorder", "width": "6", "texture": "spline_border_contour2.dds", "color": "255,214,90,230" }
+    { "name": "CIV51_FRONTIER_LINE", "type": "SplineBorder", "width": "3", "texture": "spline_border_contour2.dds", "color": "255,214,90,230" }
   ]
 }

@@ -10,7 +10,8 @@ See [MAC_TESTING.md](MAC_TESTING.md) for the test procedure on a Mac.
 
 | Piece | State |
 | --- | --- |
-| Spheres of Influence (frontier borders) | Loads and runs in single player on the Mac. The frontier rules, wooden fort and map colours have only been tested outside the game. |
+| Spheres of Influence (frontier borders) | Works in single player on the Mac: wooden forts claim land, and frontier is tinted and outlined. The other rules have only been tested outside the game. |
+| Test console | A single-player console for testing mods, in [Console/](Console/). Built, not yet tried in the game. |
 | Multiplayer scenarios | Scramble for Africa plays over LAN between Windows (host) and a native Mac: 3 turns with no sync mismatches (23 Dec 2026). Longer games not yet tried on the current version. See "Scenario packs". |
 | Cross-platform play, Windows and Linux | Relies on [MPPatch](https://github.com/Lymia/MPPatch). Not yet tested by us. |
 | Mods in multiplayer without MPPatch (DLC pack) | Works in single player on Windows and over LAN between Windows and a native Mac. Linux untested. See "DLC pack". |

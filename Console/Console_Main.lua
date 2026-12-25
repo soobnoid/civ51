@@ -1,0 +1,395 @@
+-- Test console: typed commands for testing mods.
+--
+-- Commands change this machine's game directly. In multiplayer that would put
+-- the players out of sync, so the console switches itself off there.
+
+include("FLuaVector")
+
+local TARGET_STYLE  = "EditorHexStyle1"   -- a tile highlight the stock game does not use
+local STEP_SECONDS  = 0.25                -- pause between two steps of "run"
+local STUCK_SECONDS = 120                 -- give up on a turn after this long
+local MAX_LINES     = 200
+
+---------------------------------------------------------------- output
+local g_iLines = 0
+
+local function Say(text)
+	text = tostring(text)
+	print("CONSOLE " .. text)
+	if g_iLines >= MAX_LINES then
+		Controls.Output:DestroyAllChildren()
+		g_iLines = 0
+	end
+	g_iLines = g_iLines + 1
+	local line = {}
+	ContextPtr:BuildInstanceForControl("Line", line, Controls.Output)
+	line.Text:SetText(text)
+	line.Box:SetSizeY(math.max(20, line.Text:GetSizeY() + 4))
+	Controls.Output:CalculateSize()
+	Controls.Scroll:CalculateInternalSize()
+	Controls.Scroll:SetScrollValue(1)
+end
+
+---------------------------------------------------------------- the tile commands act on
+-- Follows the mouse until "at" or "here" fixes it. The last tile under the
+-- mouse is kept while the mouse is over the console itself.
+local g_Tile, g_bFixed = nil, false
+local g_sShown = nil
+
+local function PlotName(pPlot)
+	local terrain = GameInfo.Terrains[pPlot:GetTerrainType()]
+	return pPlot:GetX() .. "," .. pPlot:GetY() .. (terrain and (" " .. Locale.ConvertTextKey(terrain.Description)) or "")
+end
+
+local function MouseOverPanel()
+	local x, y = UIManager:GetMousePos()
+	local w = UIManager:GetScreenSizeVal()
+	return math.abs(x - w / 2) <= 320 and y >= 60 and y <= 390
+end
+
+local function UpdateTile()
+	if not g_bFixed then
+		local ok, bOver = pcall(MouseOverPanel)
+		if not (ok and bOver) then
+			local pPlot = Map.GetPlot(UI.GetMouseOverHex())
+			if pPlot ~= nil then g_Tile = pPlot end
+		end
+	end
+	local sTile = g_Tile and PlotName(g_Tile) or "none"
+	if sTile ~= g_sShown then
+		g_sShown = sTile
+		Controls.TileLabel:SetText("Tile: " .. sTile .. (g_bFixed and " (fixed)" or " (follows the mouse)"))
+		Events.ClearHexHighlightStyle(TARGET_STYLE)
+		if g_Tile then
+			Events.SerialEventHexHighlight(ToHexFromGrid(Vector2(g_Tile:GetX(), g_Tile:GetY())), true, Vector4(1, 1, 1, 1), TARGET_STYLE)
+		end
+	end
+end
+
+local function NeedTile()
+	if g_Tile == nil then error("Point at a tile on the map first.", 0) end
+	return g_Tile
+end
+
+local function Me() return Players[Game.GetActivePlayer()] end
+
+-- Finds a row by a short name: "pikeman" finds UNIT_PIKEMAN.
+local function Find(sTable, sPrefix, sName)
+	if sName == nil then error("Say which one, for example: " .. string.lower(string.sub(sPrefix, 1, -2)) .. " ...", 0) end
+	local want = string.upper(sName)
+	local row = GameInfo[sTable][want] or GameInfo[sTable][sPrefix .. want]
+	if row then return row end
+	local close = {}
+	for r in GameInfo[sTable]() do
+		if string.find(r.Type, want, 1, true) then close[#close + 1] = string.lower(string.sub(r.Type, #sPrefix + 1)) end
+	end
+	if #close == 1 then return GameInfo[sTable][sPrefix .. string.upper(close[1])] end
+	error("No match for '" .. sName .. "'." .. (#close > 0 and (" Did you mean: " .. table.concat(close, ", ", 1, math.min(#close, 8)) .. "?") or ""), 0)
+end
+
+---------------------------------------------------------------- running turns
+local g_Run = nil   -- { goal, start, turn, waited, total, tries, pause, automated }
+
+local function StopRun(sWhy)
+	for _, id in ipairs(g_Run.automated) do
+		local pCity = Me():GetCityByID(id)
+		if pCity then pCity:SetProductionAutomated(false) end
+	end
+	local iPlayed, fTotal = Game.GetGameTurn() - g_Run.start, g_Run.total
+	g_Run = nil
+	Controls.OpenButton:SetText("Console")
+	Controls.Panel:SetHide(false)
+	Say(sWhy)
+	if iPlayed > 0 then Say(string.format("%d turns in %.0f seconds, %.1f seconds each.", iPlayed, fTotal, fTotal / iPlayed)) end
+	Controls.Entry:TakeFocus()
+end
+
+local function PickResearch(pPlayer)
+	local best
+	for tech in GameInfo.Technologies() do
+		if pPlayer:CanResearch(tech.ID) and (best == nil or tech.Cost < best.Cost) then best = tech end
+	end
+	if best then Network.SendResearch(best.ID, pPlayer:GetNumFreeTechs(), -1, false) end
+	return best ~= nil
+end
+
+local function PickPolicy(pPlayer)
+	for policy in GameInfo.Policies() do
+		if pPlayer:CanAdoptPolicy(policy.ID) then Network.SendUpdatePolicies(policy.ID, true, true) return true end
+	end
+	for branch in GameInfo.PolicyBranchTypes() do
+		if pPlayer:CanUnlockPolicyBranch(branch.ID) and not pPlayer:IsPolicyBranchUnlocked(branch.ID) then
+			Network.SendUpdatePolicies(branch.ID, false, true) return true
+		end
+	end
+	return false
+end
+
+local function PickProduction(pPlayer)
+	for pCity in pPlayer:Cities() do
+		if not pCity:IsProduction() and not pCity:IsPuppet() and not pCity:IsProductionAutomated() then
+			pCity:SetProductionAutomated(true)
+			g_Run.automated[#g_Run.automated + 1] = pCity:GetID()
+		end
+	end
+	return true
+end
+
+local function PickPromotions(pPlayer)
+	for pUnit in pPlayer:Units() do
+		if pUnit:IsPromotionReady() then
+			for promotion in GameInfo.UnitPromotions() do
+				if pUnit:CanPromote(promotion.ID, -1) then pUnit:Promote(promotion.ID, -1) break end
+			end
+		end
+	end
+	return true
+end
+
+local function SkipUnits(pPlayer)
+	for _ = 1, 300 do
+		local pUnit = pPlayer:GetFirstReadyUnit()
+		if pUnit == nil then break end
+		pUnit:FinishMoves()
+	end
+	return true
+end
+
+local function Unstack(pPlayer)
+	local pUnit = pPlayer:GetFirstReadyUnit()
+	if pUnit then pUnit:JumpToNearestValidPlot() end
+	return pUnit ~= nil
+end
+
+local Blocks = EndTurnBlockingTypes
+local g_Answers = {
+	[Blocks.ENDTURN_BLOCKING_RESEARCH]          = PickResearch,
+	[Blocks.ENDTURN_BLOCKING_FREE_TECH]         = PickResearch,
+	[Blocks.ENDTURN_BLOCKING_POLICY]            = PickPolicy,
+	[Blocks.ENDTURN_BLOCKING_FREE_POLICY]       = PickPolicy,
+	[Blocks.ENDTURN_BLOCKING_PRODUCTION]        = PickProduction,
+	[Blocks.ENDTURN_BLOCKING_UNIT_PROMOTION]    = PickPromotions,
+	[Blocks.ENDTURN_BLOCKING_UNIT_NEEDS_ORDERS] = SkipUnits,
+	[Blocks.ENDTURN_BLOCKING_STACKED_UNITS]     = Unstack,
+}
+
+local function BlockName(eBlock)
+	for name, value in pairs(Blocks) do
+		if value == eBlock then return string.lower((string.gsub(string.gsub(name, "ENDTURN_BLOCKING_", ""), "_", " "))) end
+	end
+	return tostring(eBlock)
+end
+
+local function StepRun(fDTime)
+	local r = g_Run
+	r.waited, r.total = r.waited + fDTime, r.total + fDTime
+	r.pause = r.pause - fDTime
+	if r.pause > 0 then return end
+	r.pause = STEP_SECONDS
+
+	local iTurn = Game.GetGameTurn()
+	if iTurn ~= r.turn then r.turn, r.waited, r.tries = iTurn, 0, 0 end
+	Controls.OpenButton:SetText("Stop (" .. math.max(0, r.goal - iTurn) .. " turns left)")
+
+	local pPlayer = Me()
+	if not pPlayer:IsAlive() then return StopRun("Stopped on turn " .. iTurn .. ": you have been defeated.") end
+	if r.waited > STUCK_SECONDS then return StopRun("Stopped: turn " .. iTurn .. " has not ended after " .. STUCK_SECONDS .. " seconds.") end
+	if UI.GetLeaderHeadRootUp() then   -- another leader wants to talk; decline
+		UI.SetLeaderHeadRootUp(false)
+		UI.RequestLeaveLeader()
+		return
+	end
+	if not pPlayer:IsTurnActive() or Game.IsProcessingMessages() then return end
+	if iTurn >= r.goal then return StopRun("Done. It is turn " .. iTurn .. ".") end
+
+	local eBlock = pPlayer:GetEndTurnBlockingType()
+	if eBlock == Blocks.NO_ENDTURN_BLOCKING_TYPE or eBlock == -1 or eBlock == Blocks.ENDTURN_BLOCKING_UNITS then
+		Game.DoControl(GameInfoTypes.CONTROL_FORCEENDTURN)
+		return
+	end
+	r.tries = r.tries + 1
+	local answer = g_Answers[eBlock]
+	if answer == nil or r.tries > 40 or not answer(pPlayer) then
+		StopRun("Stopped on turn " .. iTurn .. ": the game is waiting for you (" .. BlockName(eBlock) .. "). Deal with it, then run again.")
+	end
+end
+
+---------------------------------------------------------------- commands
+local g_Commands, g_Order = {}, {}
+local function Command(name, usage, help, fn)
+	g_Commands[name] = { usage = usage, help = help, fn = fn }
+	g_Order[#g_Order + 1] = name
+end
+
+Command("help", "help", "Lists the commands.", function()
+	for _, name in ipairs(g_Order) do Say(g_Commands[name].usage .. "  -  " .. g_Commands[name].help) end
+end)
+
+Command("run", "run 20", "Plays turns by themselves. Makes simple choices for you; units without orders wait.", function(n)
+	local iTurns = math.floor(tonumber(n) or 1)
+	if iTurns < 1 then error("Give a number of turns, for example: run 20", 0) end
+	local iTurn = Game.GetGameTurn()
+	Say("Running " .. iTurns .. " turns. Click the Stop button to stop.")
+	g_Run = { goal = iTurn + iTurns, start = iTurn, turn = iTurn, waited = 0, total = 0, tries = 0, pause = 0, automated = {} }
+	Controls.Panel:SetHide(true)   -- the game will not end a turn while the text box has the keyboard
+end)
+
+local function PutFort(sType)
+	local pPlot, id = NeedTile(), GameInfoTypes[sType]
+	if id == nil then error("This game does not have " .. sType .. ". Is Spheres of Influence in the pack?", 0) end
+	if pPlot:IsWater() or pPlot:IsCity() or pPlot:IsMountain() then error("A fort cannot stand there.", 0) end
+	pPlot:SetImprovementType(id)
+	-- What the game announces when a worker finishes one, so that mods react to it.
+	LuaEvents.Civ51BuildFinished(Game.GetActivePlayer(), pPlot:GetX(), pPlot:GetY(), id)
+	Say("Built at " .. PlotName(pPlot) .. ".")
+end
+Command("wood", "wood", "Puts a wooden fort on the tile.", function() PutFort("IMPROVEMENT_CIV51_WOODEN_FORT") end)
+Command("fort", "fort", "Puts a stone fort on the tile.", function() PutFort("IMPROVEMENT_FORT") end)
+Command("raze", "raze", "Removes the improvement on the tile.", function()
+	NeedTile():SetImprovementType(-1)
+	Say("Removed. Frontier that depended on it goes on the owner's next turn.")
+end)
+
+Command("unit", "unit pikeman 2", "Adds units of yours on the tile.", function(sName, n)
+	local pPlot, row = NeedTile(), Find("Units", "UNIT_", sName)
+	local iCount = math.max(1, math.min(20, math.floor(tonumber(n) or 1)))
+	for _ = 1, iCount do
+		local pUnit = Me():InitUnit(row.ID, pPlot:GetX(), pPlot:GetY())
+		if pUnit then pUnit:JumpToNearestValidPlot() end
+	end
+	Say("Added " .. iCount .. " x " .. Locale.ConvertTextKey(row.Description) .. ".")
+end)
+
+Command("city", "city", "Founds a city of yours on the tile.", function()
+	local pPlot = NeedTile()
+	if pPlot:IsWater() or pPlot:IsCity() or pPlot:IsMountain() then error("A city cannot stand there.", 0) end
+	Me():InitCity(pPlot:GetX(), pPlot:GetY())
+	Say("Founded at " .. PlotName(pPlot) .. ".")
+end)
+
+Command("gold", "gold 500", "Gives you gold.", function(n)
+	Me():ChangeGold(math.floor(tonumber(n) or 500))
+	Say("You have " .. Me():GetGold() .. " gold.")
+end)
+
+Command("tech", "tech gunpowder", "Gives you a technology.", function(sName)
+	local row = Find("Technologies", "TECH_", sName)
+	Teams[Me():GetTeam()]:SetHasTech(row.ID, true, Game.GetActivePlayer(), false, false)
+	Say("You know " .. Locale.ConvertTextKey(row.Description) .. ".")
+end)
+
+Command("reveal", "reveal", "Shows the whole map.", function()
+	local iTeam = Game.GetActiveTeam()
+	for i = 0, Map.GetNumPlots() - 1 do
+		local pPlot = Map.GetPlotByIndex(i)
+		if not pPlot:IsRevealed(iTeam, false) then pPlot:SetRevealed(iTeam, true) end
+	end
+	Say("Map revealed.")
+end)
+
+Command("frontier", "frontier", "Lists each player's frontier and forts.", function()
+	local rows = {}
+	for i = 0, Map.GetNumPlots() - 1 do
+		local pPlot = Map.GetPlotByIndex(i)
+		local iOwner = pPlot:GetOwner()
+		if iOwner ~= -1 and not pPlot:IsCity() and pPlot:GetCityPurchaseID() == -1 then
+			local r = rows[iOwner] or { tiles = 0, wood = 0, stone = 0 }
+			rows[iOwner] = r
+			r.tiles = r.tiles + 1
+			local eImprovement = pPlot:GetImprovementType()
+			if eImprovement == GameInfoTypes.IMPROVEMENT_FORT then r.stone = r.stone + 1 end
+			if eImprovement == GameInfoTypes.IMPROVEMENT_CIV51_WOODEN_FORT then r.wood = r.wood + 1 end
+		end
+	end
+	local bAny = false
+	for iPlayer = 0, GameDefines.MAX_CIV_PLAYERS - 1 do
+		local r = rows[iPlayer]
+		if r then
+			bAny = true
+			Say(Players[iPlayer]:GetName() .. ": " .. r.tiles .. " frontier tiles, " .. r.wood .. " wooden forts, " .. r.stone .. " forts, " .. Players[iPlayer]:GetGold() .. " gold")
+		end
+	end
+	if not bAny then Say("Nobody has any frontier.") end
+end)
+
+Command("at", "at 23 14", "Fixes the tile that commands act on.", function(x, y)
+	local pPlot = Map.GetPlot(tonumber(x) or -1, tonumber(y) or -1)
+	if pPlot == nil then error("There is no such tile.", 0) end
+	g_Tile, g_bFixed, g_sShown = pPlot, true, nil
+	UI.LookAt(pPlot, 0)
+end)
+Command("here", "here", "Fixes the tile to the selected unit's.", function()
+	local pUnit = UI.GetHeadSelectedUnit()
+	if pUnit == nil then error("No unit is selected.", 0) end
+	g_Tile, g_bFixed, g_sShown = pUnit:GetPlot(), true, nil
+end)
+Command("mouse", "mouse", "Lets the tile follow the mouse again.", function() g_bFixed, g_sShown = false, nil end)
+
+Command("lua", "lua Game.GetGameTurn()", "Runs a line of Lua and shows the result.", nil)
+local function RunLua(code)
+	if loadstring == nil then error("This build of the game does not allow typed Lua.", 0) end
+	local chunk, err = loadstring("return " .. code)
+	if chunk == nil then chunk, err = loadstring(code) end
+	if chunk == nil then error(err, 0) end
+	setfenv(chunk, getfenv(1))
+	local results = { chunk() }
+	for i = 1, #results do results[i] = tostring(results[i]) end
+	Say(#results > 0 and table.concat(results, "  ") or "ok")
+end
+
+local function Execute(text)
+	local name, rest = string.match(text, "^%s*(%S+)%s*(.-)%s*$")
+	if name == nil then return end
+	Say("> " .. text)
+	name = string.lower(name)
+	local command = g_Commands[name]
+	if command == nil then Say("Unknown command. Type help for the list.") return end
+	local ok, err
+	if name == "lua" then
+		ok, err = pcall(RunLua, rest)
+	else
+		local args = {}
+		for word in string.gmatch(rest, "%S+") do args[#args + 1] = word end
+		ok, err = pcall(command.fn, args[1], args[2])
+	end
+	if not ok then Say(err) end
+end
+
+---------------------------------------------------------------- window
+local function Show(bShow)
+	Controls.Panel:SetHide(not bShow)
+	if bShow then
+		if g_iLines == 0 then Say("Point at a tile and type a command. Type help for the list.") end
+		g_sShown = nil
+		Controls.Entry:TakeFocus()
+	else
+		Events.ClearHexHighlightStyle(TARGET_STYLE)
+	end
+end
+
+local function Toggle()
+	if g_Run then StopRun("Stopped on turn " .. Game.GetGameTurn() .. ".") else Show(Controls.Panel:IsHidden()) end
+end
+
+if PreGame.IsMultiplayerGame() or PreGame.IsHotSeatGame() then
+	Controls.OpenButton:SetHide(true)
+	print("Test console is off: it only works in single player")
+else
+	Controls.OpenButton:RegisterCallback(Mouse.eLClick, Toggle)
+	Controls.CloseButton:RegisterCallback(Mouse.eLClick, function() Show(false) end)
+	Controls.Entry:RegisterCallback(function(text)
+		Controls.Entry:ClearString()
+		Execute(text)
+		if not Controls.Panel:IsHidden() then Controls.Entry:TakeFocus() end
+	end)
+	ContextPtr:SetInputHandler(function(uiMsg, wParam)
+		if uiMsg == KeyEvents.KeyUp and wParam == Keys.VK_OEM_3 then Toggle() return true end   -- the ` key
+		if uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE and not Controls.Panel:IsHidden() then Show(false) return true end
+		return false
+	end)
+	ContextPtr:SetUpdate(function(fDTime)
+		if g_Run then StepRun(fDTime)
+		elseif not Controls.Panel:IsHidden() then UpdateTile() end
+	end)
+	print("Test console ready")
+end

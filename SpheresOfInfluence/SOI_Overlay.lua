@@ -92,6 +92,7 @@ end)
 
 GameEvents.PlayerDoTurn.Add(MarkDirty)
 GameEvents.BuildFinished.Add(MarkDirty)
+LuaEvents.Civ51BuildFinished.Add(MarkDirty)
 GameEvents.PlayerCityFounded.Add(MarkDirty)
 GameEvents.CityCaptureComplete.Add(MarkDirty)
 Events.ActivePlayerTurnStart.Add(MarkDirty)
