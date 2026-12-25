@@ -87,6 +87,13 @@ local function HasFortSupport(pPlot, iPlayer, bStoneOnly)
 	return false
 end
 
+-- Lets go of a frontier tile if no intact fort of its owner is in range any more.
+local function ReleaseIfUnsupported(pPlot, iPlayer)
+	if IsFrontier(pPlot, iPlayer) and not HasFortSupport(pPlot, iPlayer) then
+		pPlot:SetOwner(-1, -1, false, true)
+	end
+end
+
 -- The wooden fort needs a technology nobody can research, so that it cannot be
 -- built in games where this script does not run. Hand it out here.
 local function GrantWoodenFort(pPlayer)
@@ -152,10 +159,7 @@ local function OnPlayerDoTurn(iPlayer)
 
 	-- 2. Frontier with no fort left in range is lost.
 	for idx = 0, iNumPlots - 1 do
-		local pPlot = Map.GetPlotByIndex(idx)
-		if IsFrontier(pPlot, iPlayer) and not HasFortSupport(pPlot, iPlayer) then
-			pPlot:SetOwner(-1, -1, false, true)
-		end
+		ReleaseIfUnsupported(Map.GetPlotByIndex(idx), iPlayer)
 	end
 
 	-- 3. Cities absorb the frontier next to them.
@@ -215,6 +219,19 @@ local function OnBuildFinished(iPlayer, iX, iY, eImprovement)
 end
 GameEvents.BuildFinished.Add(OnBuildFinished)
 LuaEvents.Civ51BuildFinished.Add(OnBuildFinished)   -- sent by the test console, single player only
+
+-- Sent by the test console when it removes a fort, single player only. In normal
+-- play the land goes on the owner's next turn, in OnPlayerDoTurn.
+local function OnFortRemoved(iX, iY)
+	local pFortPlot = Map.GetPlot(iX, iY)
+	if pFortPlot == nil then return end
+	local iPlayer = pFortPlot:GetOwner()
+	if not IsFrontierPower(iPlayer) then return end
+	for _, pPlot in ipairs(PlotsInRange(iX, iY, FRONTIER_RADIUS)) do
+		ReleaseIfUnsupported(pPlot, iPlayer)
+	end
+end
+LuaEvents.Civ51FortRemoved.Add(OnFortRemoved)
 
 -- A new city takes over the frontier tiles right next to it.
 local function OnPlayerCityFounded(iPlayer, iX, iY)

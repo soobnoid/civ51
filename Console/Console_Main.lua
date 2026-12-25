@@ -246,8 +246,15 @@ end
 Command("wood", "wood", "Puts a wooden fort on the tile.", function() PutFort("IMPROVEMENT_CIV51_WOODEN_FORT") end)
 Command("fort", "fort", "Puts a stone fort on the tile.", function() PutFort("IMPROVEMENT_FORT") end)
 Command("raze", "raze", "Removes the improvement on the tile.", function()
-	NeedTile():SetImprovementType(-1)
-	Say("Removed. Frontier that depended on it goes on the owner's next turn.")
+	local pPlot = NeedTile()
+	if pPlot:GetImprovementType() == -1 then
+		Say("There is nothing to remove at " .. PlotName(pPlot) .. ".")
+		return
+	end
+	pPlot:SetImprovementType(-1)
+	-- Lets Spheres of Influence release land that depended on a fort here.
+	LuaEvents.Civ51FortRemoved(pPlot:GetX(), pPlot:GetY())
+	Say("Removed the improvement at " .. PlotName(pPlot) .. ".")
 end)
 
 Command("unit", "unit pikeman 2", "Adds units of yours on the tile.", function(sName, n)

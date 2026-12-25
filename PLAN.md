@@ -9,7 +9,7 @@ The goal of this stretch: turn Spheres of Influence on with a checkbox, see the 
 | 1. Checkbox (**works**, 24 Dec 2026) | Spheres of Influence can be switched on in a normal game | |
 | 2. Frontier colours (**works**, 24 Dec 2026) | Frontier tiles are tinted in their owner's colour | 1 |
 | 2b. Wooden fort (**works**, 24 Dec 2026) | Frontier can be claimed in the Ancient era | 1 |
-| 3. Console (**built**, not yet tried in the game) | Typed commands set up a situation and run turns | 1 |
+| 3. Console (**works**, 25 Dec 2026) | Typed commands set up a situation and run turns | 1 |
 | 4. Frontier test pass | The rules are checked and fixed | 2, 3 |
 | 4b. Frontier resources | Strategic and luxury resources on frontier are worth something | 4 |
 | 4c. Texture test | We know whether the pack can replace terrain textures | |
@@ -103,7 +103,7 @@ Bronze Working is in the second column of the technology tree, about midway thro
 
 ## 3. Console
 
-**Built** in [Console/](Console/), as its own mod with its own checkbox, "Test console (civ51)". Tested in a simulated game, not yet in the real one.
+**Built** in [Console/](Console/), as its own mod with its own checkbox, "Test console (civ51)". It works in the real game: `run 10` played 10 opening turns in 37 seconds.
 
 Open it with the Console button at the bottom of the screen, or the `` ` `` key. Commands act on the tile under the mouse, which is outlined in white.
 
@@ -127,7 +127,8 @@ It is off in multiplayer, because a command changes only one machine.
 
 **To do**
 
-- [ ] Try it in the game. The things most likely to need fixing are the layout, the `` ` `` key on a Mac, and typed Lua.
+- [x] Try it in the game.
+- [ ] Check that `raze` releases the frontier at once. It used to wait for the owner's next turn, which looked like a fault.
 - [ ] A file of commands that runs when a game starts, so a test needs no typing.
 
 ## 4. Frontier test pass
@@ -214,7 +215,7 @@ This recolours the game's own forest textures when the pack is built, and keeps 
 
 **Result:** still normal. Parked for now (25 Dec 2026).
 
-**Possible side effect.** The game ran once with the folder in place. The next day it quit while loading, with `Failed to Load database` in `Database.log`. The cause is not known. The textures have been removed, so do not use `--texture-test` again until this is understood.
+**Likely side effect.** The game ran once with the folder in place. The next day it quit while loading, with `Failed to Load database` in `Database.log`. It started again once the textures were removed. The game has about 213 files open at that point, and the Mac's default limit is 256, so 34 more loose files may be too many. That is not proven. Do not use `--texture-test` again, and keep the number of files in the pack low.
 
 - [ ] Next idea: build an archive of our own and list it under `<Paks>`, as the stock DLC does. The packer can already read the format.
 - [ ] If so, try a sharper forest and jungle first. See [DIRECTION.md](DIRECTION.md#graphics).
