@@ -132,7 +132,18 @@ Several powers joining against a strong one, or for mutual defence, as in Parado
 - Members go to war together, and cannot make a separate peace for a set number of turns.
 - It ends when the target is no longer a threat, or when the members fall out.
 
-The game already has declarations of war, defensive pacts and friendship to build on. The hard parts are the AI, which has to be told when to join and leave, and a screen that shows who is in and why.
+**When does the AI join?** Simple rules should be enough, and the game already works out most of what they need:
+
+| Reason | What a script can read |
+| --- | --- |
+| Too far ahead | Score of each player |
+| Aggressive expansion | How much of a warmonger each AI thinks a player is, and whether it sees them as a reckless expander |
+| Taking too many wonders of an era | Wonders per player, and how much an AI resents losing them |
+| Crowding | How much an AI disputes a player's land |
+
+Add these into one threat score per target. An AI joins above one threshold and leaves below a lower one, so it does not flicker in and out.
+
+The game also asks scripts before a war is declared (`CanDeclareWar`), so members can be stopped from attacking each other. What is left is tuning, and a screen that shows who is in and why.
 
 ## Events
 
@@ -146,13 +157,68 @@ Short stories that fire on a condition or at the start of a turn, and can lead t
 | A flood, or a new luxury resource | Likely. Terrain and resources can be changed by script |
 | A river moves | Unclear. The rules can change, but the map may not redraw it |
 | A great prince appears when you are badly losing a defensive war | Likely, as a new unit. It is a stronger great general, and nearby cities get science, culture and production |
-| A new city-state or civ appears mid-game | Hard. The game fixes its list of players at the start, so places would have to be held empty |
+| A new civ appears mid-game | Looks possible, with seats reserved at the start. See [Crises](#crises) |
 
 The great prince is *Y Mab Darogan*, the "son of prophecy" of Welsh tradition: a deliverer who comes in the darkest hour. It suits a comeback mechanic.
 
-**Choices are the difficult part.** An event that asks a question has to send one player's answer to every machine, and scripts have no direct way to do that. Single player is fine. For multiplayer, start with events that have no choices, then look for something the game already sends that can carry an answer.
+**Choices are the difficult part.** An event that asks a question has to send one player's answer to every machine, and scripts have no direct way to do that. A likely way round it is to let the answer travel as an order the game already sends, such as buying or selling a hidden building in the capital. Frontier imports would be the first use of this. Until it is proven, start with events that have no choices.
 
 **Events suit the loader well.** Each can be a small entry with a condition, a chance and an effect, so one mod can add events to another's list.
+
+## Crises
+
+Large mid-game events that change the balance of the world, like the crises in Stellaris. A mod of its own, built on events.
+
+| Kind | Example |
+| --- | --- |
+| **Khanate** | Barbarian camps on a large stretch of empty land unite into a new civ, such as the Mongols |
+| **Breakaway** | Distant cities of a large, unhappy empire leave and form a new civ, such as the United States |
+| **Collapse** | An empire splits in two after losing its capital |
+
+**Reserved seats.** The list of players is fixed when the game starts, so seats are filled then and kept empty:
+
+1. Setup adds one or more extra AI civs, chosen at random or by the scenario.
+2. On the first turn the script removes their starting units. The game then counts them as dead.
+3. When a crisis fires, the script gives that seat units, or takes over cities for it. The game brings a seat back to life by itself once it owns something.
+4. The script also gives it technologies and gold to suit the era.
+
+The published source of the game core confirms steps 2 and 3, and that no "civ destroyed" message is sent. None of it has been tried in the game.
+
+**To check**
+
+- Does the AI play well when it starts this late?
+- Does an empty seat show up in the lobby, the diplomacy list or the victory screen?
+- An empty seat still uses up a start position, so the map has a gap there.
+- There are 22 seats for full civs, which limits how many can be held back.
+- Does it stay in sync in multiplayer?
+
+**Breakaway first, then the Khanate.** A breakaway needs no empty land, and its trigger (large, unhappy, far from the capital) comes from how the player plays.
+
+### The Khanate
+
+Land that everyone leaves to the barbarians becomes a danger. That gives players a reason to clear camps, or to claim the land with forts, so it ties into frontier.
+
+**Trigger, as a first guess**
+
+- The world has reached the Medieval era, and it is before the modern age.
+- One stretch of land has at least 3 barbarian camps close together, with room around them that nobody owns.
+- That land has enough to live on: some food, and horses or iron.
+- Then a small chance each turn, with a warning a few turns before.
+
+**What happens**
+
+- The camps become cities of the new civ, and nearby barbarian units join it. The game keeps full cities at least 3 tiles apart, so camps that are too close become units instead.
+- It gets an army ahead of its time, such as the Mongol Keshik and Khan. Hand these out as units rather than technologies, so the lead fades as others catch up.
+- It gets gold, population and some happiness to start with, because several new cities at once would otherwise make it unhappy straight away.
+- For variety, other steppe and raider civs can take the role, such as the Huns.
+
+**Watch for**
+
+- Camps disappear as land is settled, so small or crowded maps may never trigger it. That is fine, but it needs measuring.
+- It cannot happen in a game with barbarians switched off.
+- The army must threaten a strong neighbour without simply deleting a weak one.
+
+**Triggers need measuring, not guessing.** Stellaris works because its crises come reliably, but not always. First log how often each condition is met in automatic games. Then pick thresholds that fire in perhaps a third to a half of games, with a small chance each turn once met, and never two crises at once.
 
 ## Speed
 
@@ -171,14 +237,27 @@ If a rewrite of the core ever looks worth it, it should be a separate project wi
 
 ## Graphics
 
-**Settings first.** On the Mac we test on, anti-aliasing is off, shadows are off, and textures and water are at low settings. The game also runs at 1512 x 982 on a screen with more pixels than that. Raising those costs nothing and will do more than any mod.
+**Settings first.** On the Mac we test on, anti-aliasing and reflections are off, water is at its lowest, and leader textures load at a quarter of their size. Shadows are on and terrain textures are already at the high setting. The game also runs at 1512 x 982 on a screen with more pixels than that.
 
 | Idea | Can a mod do it? |
 | --- | --- |
-| Sharper textures, better icons | Yes. The pack can replace files by name. Work, but no obstacle |
+| Sharper textures, better icons | Probably. The pack can replace other files by name, but textures inside the game's archives are untested |
 | Terrain and border styling | Partly. The pack already adds tile styles, and other settings files look open |
 | DLSS, MetalFX temporal upscaling, modern anti-aliasing | No. They have to be built into the game's renderer, and need motion data that this one does not provide |
 | Simple upscaling or sharpening of the finished picture | Outside the game only. Tools for that exist on Windows and Linux |
+
+**Where textures would help.** Sizes in the game's own archives, at the high setting:
+
+| Texture | Size | Worth it? |
+| --- | --- | --- |
+| Forest and jungle, one per continent style | 256 x 256 | **Yes, first.** They cover much of the map, and there are only about ten files |
+| Rivers | 256 x 64 | Yes |
+| Coastline waves | 256 x 128 | Yes |
+| Ocean floor | 128 x 128 | Perhaps. Water mostly hides it |
+| Grassland, plains, desert, tundra | 1024 x 1024 | No, already fine |
+| Units | Mostly 128 or 256 | Later. There are hundreds |
+
+**Do not commit enlarged copies of the game's own art.** This repository is public and the art is not ours. Either draw new textures, or have the packer make them on each player's machine from their own copy of the game.
 
 The Mac version draws with Metal, so a simpler upscaler is possible in principle, but only by changing the game program.
 

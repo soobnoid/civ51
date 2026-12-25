@@ -12,6 +12,7 @@ The goal of this stretch: turn Spheres of Influence on with a checkbox, see the 
 | 3. Console (**built**, not yet tried in the game) | Typed commands set up a situation and run turns | 1 |
 | 4. Frontier test pass | The rules are checked and fixed | 2, 3 |
 | 4b. Frontier resources | Strategic and luxury resources on frontier are worth something | 4 |
+| 4c. Texture test | We know whether the pack can replace terrain textures | |
 | 5. Loader | One manifest per mod, a registry, dependencies | Best after 4 |
 | 6. First event mod | Small random events, as a first user of the loader | 5 |
 
@@ -153,16 +154,43 @@ Today a resource on frontier land gives its owner nothing, because the game only
 | Kind | Proposal | Starting value |
 | --- | --- | --- |
 | Strategic | You get a share of the amount, if the tile has the right improvement | Half, rounded down |
-| Luxury | You can import it for gold each turn, below the market price | 3 gold a turn |
+| Luxury | You choose to import it from a city, for gold each turn | 2 gold a turn close to home, more further out |
 
-A luxury usually trades for about 7 gold a turn between friendly civs, so 2 would be very cheap. 3 still makes the frontier clearly worth holding.
+**Decided (25 Dec 2026):** the player chooses each import from a city menu. An import pauses when the owner cannot pay for it.
 
-**How.** Hidden buildings in the capital can provide resources (`Building_ResourceQuantity`). The script sets how many there should be each turn from what is on the map. Nothing extra has to be saved, and every machine gets the same answer.
+**Price.** It depends on the effort of moving the goods from the resource to the nearest city you own, counted in movement points. Roads cut the effort, so building one lowers the price.
+
+Starting formula: `1 + effort / 4`, rounded, never below 2 or above 6. A luxury usually trades for about 7 gold between friendly civs, so an import always beats buying one, but is never free.
+
+| Situation | Effort | Gold a turn |
+| --- | --- | --- |
+| Frontier near your border, 4 open tiles | 4 | 2 |
+| 10 tiles, half of them rough, no road | 15 | 5 |
+| The same with a road all the way | 5 | 2 |
+| Overseas, 20 sea tiles at half a point each | 10 | 4 |
+
+The fort's upkeep, a warrior to guard it and a worker to improve the tile come on top, so an early import is a real investment. Railroads and later trade technologies can lower the effort per tile. That gives an overseas trade network and a modern country with roads everywhere their own price ranges, under one rule.
+
+**How**
+
+- Buying and selling a building in a city are orders the game already sends to every machine. So an import can be a **contract building**: buy it to start, sell it to stop. It is saved with the city, and needs no message of our own. Not yet tried.
+- The game asks scripts whether a city may build something (`CityCanConstruct`), so a contract is only offered for a resource you can reach.
+- Each turn the script works out the price, takes the gold, and sets a second, hidden building that provides the resource (`Building_ResourceQuantity`). If the gold is not there, the contract stays and the resource is withheld.
+- Scripts cannot ask the game for a path, so we need our own small path search. Run it once per turn for each contract, using whole numbers only.
 
 **Open questions**
 
-- Does the import happen by itself, or does the player choose? Automatic is far simpler in multiplayer, and could stop when the treasury is empty.
 - Does a wooden fort allow imports, or only a stone one?
+- What happens to the contract if its city is captured?
+
+**Watch for:** Venice and Portugal, whose abilities already reward trade and distant luxuries. Test both in the scenario.
+
+## 4c. Texture test
+
+Before drawing anything, find out whether the pack can replace a texture that ships inside the game's archives.
+
+- [ ] Put a bright pink `forest_europe.dds` in the pack and look at a forest. If it is pink, this works.
+- [ ] If so, try a sharper forest and jungle first. See [DIRECTION.md](DIRECTION.md#graphics).
 
 ## 5. Loader
 
@@ -247,3 +275,4 @@ Start with events that need no decision, so they work in multiplayer straight aw
 - [ ] A luxury shipment for 30 turns, using the hidden buildings from step 4b
 - [ ] Barbarians at the border
 - [ ] A console command to fire an event by name
+- [ ] Log how often each possible trigger is met during `run`, over several games. Crises need this before their triggers can be chosen
