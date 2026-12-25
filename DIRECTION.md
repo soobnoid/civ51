@@ -250,7 +250,7 @@ If a rewrite of the core ever looks worth it, it should be a separate project wi
 
 | Texture | Size | Worth it? |
 | --- | --- | --- |
-| Forest and jungle, one per continent style | 256 x 256 | **Yes, first.** They cover much of the map, and there are only about ten files |
+| Forest and jungle, one per continent style | 256 x 256 | **Yes, first.** They cover much of the map, and there are only 8 tree files, the ones ending in `_2`, plus 8 overlays |
 | Rivers | 256 x 64 | Yes |
 | Coastline waves | 256 x 128 | Yes |
 | Ocean floor | 128 x 128 | Perhaps. Water mostly hides it |

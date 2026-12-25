@@ -134,10 +134,10 @@ function readArchive(file, pattern) {
   return found;
 }
 
-// Paints a DXT5 texture one flat colour. Each 16 byte block is 8 bytes of
+// Paints a DXT3 or DXT5 texture one flat colour. Each 16 byte block is 8 bytes of
 // transparency, kept so that trees keep their shape, then 8 bytes of colour.
 function paint(dds, rgb565) {
-  if (dds.toString('latin1', 0, 4) !== 'DDS ' || dds.toString('latin1', 84, 88) !== 'DXT5') return false;
+  if (dds.toString('latin1', 0, 4) !== 'DDS ' || !/^DXT[35]$/.test(dds.toString('latin1', 84, 88))) return false;
   for (let p = 128; p + 16 <= dds.length; p += 16) {
     dds.writeUInt16LE(rgb565, p + 8);
     dds.writeUInt16LE(rgb565, p + 10);
@@ -293,15 +293,19 @@ function main() {
 
   // Texture test: each kind gets its own colour, to show which file is drawn where.
   if (process.argv.includes('--texture-test')) {
-    const archive = findInsensitive(path.dirname(assets), 'resource/dx9/terraintextures.fpk');
-    if (!archive) { console.error('Resource/DX9/TerrainTextures.fpk was not found, so there are no textures to test with.'); process.exit(1); }
+    // The game draws the "_2" files. The set without it, in TerrainTextures, seems to be left over.
+    const pattern = /^(forest|jungle)_(overlay_)?(africa|america|asia|europe|generic)(_2)?\.dds$/;
     fs.mkdirSync(path.join(out, 'textures'), { recursive: true });
     const painted = [];
-    for (const t of readArchive(archive, /^(forest|jungle)_(overlay_)?(africa|america|asia|europe|generic)\.dds$/)) {
-      const colour = t.name.includes('_overlay_') ? 0xFFE0 : t.name.startsWith('forest') ? 0xF81F : 0x07FF;
-      if (!paint(t.data, colour)) { console.error(`${t.name} is not in the expected format.`); process.exit(1); }
-      fs.writeFileSync(path.join(out, 'textures', t.name), t.data);
-      painted.push(t.name);
+    for (const name of ['terraintextures', 'upgrade1textures']) {
+      const archive = findInsensitive(path.dirname(assets), `resource/dx9/${name}.fpk`);
+      if (!archive) { console.error(`Resource/DX9/${name}.fpk was not found, so there are no textures to test with.`); process.exit(1); }
+      for (const t of readArchive(archive, pattern)) {
+        const colour = t.name.includes('_overlay_') ? 0xFFE0 : t.name.startsWith('forest') ? 0xF81F : 0x07FF;
+        if (!paint(t.data, colour)) { console.error(`${t.name} is not in the expected format.`); process.exit(1); }
+        fs.writeFileSync(path.join(out, 'textures', t.name), t.data);
+        painted.push(t.name);
+      }
     }
     console.log(`Texture test: ${painted.length} files. Forest is pink, jungle is cyan, their overlays are yellow.`);
   }
