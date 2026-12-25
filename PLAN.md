@@ -115,6 +115,7 @@ Open it with the Console button at the bottom of the screen, or the `` ` `` key.
 | `unit pikeman 2`, `city` | Adds units or a city |
 | `gold 500`, `tech gunpowder` | Gives gold or a technology |
 | `reveal` | Shows the whole map |
+| `test` | Checks the frontier rules, and says what passed and failed |
 | `frontier` | Lists each player's frontier, forts and gold |
 | `at 23 14`, `here`, `mouse` | Fixes the tile, or lets it follow the mouse again |
 | `lua <code>` | Runs a line of Lua |
@@ -133,7 +134,11 @@ It is off in multiplayer, because a command changes only one machine.
 
 ## 4. Frontier test pass
 
-Build the small Borderland map from [DIRECTION.md](DIRECTION.md#scenarios): two civs with empty land between them. Then run each case with the console and fix what breaks. The expected results are what [SOI_Main.lua](SpheresOfInfluence/SOI_Main.lua) is written to do.
+**The `test` command (25 Dec 2026).** It finds empty land, sets up each situation below, plays about 10 real turns and prints `ok` or `FAIL` for each rule. It founds a city and raises forts, so use a game you can throw away. Works in a simulated game, where it also noticed each of 12 deliberate mistakes in the rules. Not yet run in the real one.
+
+It cannot cover saving and loading, 100 turns, LAN, or whether the rules are fun.
+
+For longer play, build the small Borderland map from [DIRECTION.md](DIRECTION.md#scenarios): two civs with empty land between them. Fix what breaks. The expected results are what [SOI_Main.lua](SpheresOfInfluence/SOI_Main.lua) is written to do.
 
 - [ ] A fort finished on unclaimed land claims it, and the unowned land within 2 tiles.
 - [ ] A wooden fort does the same, and upgrading it to a fort keeps the frontier.

@@ -189,7 +189,10 @@ local function OnPlayerDoTurn(iPlayer)
 	if iNet < 0 then
 		iNet = -math.min(-iNet, pPlayer:GetGold())   -- never push the treasury below zero
 	end
+	local iGoldBefore = pPlayer:GetGold()
 	if iNet ~= 0 then pPlayer:ChangeGold(iNet) end
+	-- For the test console. Listeners must only read.
+	LuaEvents.Civ51FrontierPaid(iPlayer, iTiles, iTribute, iUpkeep, iGoldBefore, pPlayer:GetGold())
 
 	if iPlayer == Game.GetActivePlayer() and iNet ~= g_LastShownNet then
 		g_LastShownNet = iNet

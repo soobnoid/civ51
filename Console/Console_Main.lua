@@ -88,15 +88,24 @@ local function Find(sTable, sPrefix, sName)
 end
 
 ---------------------------------------------------------------- running turns
-local g_Run = nil   -- { goal, start, turn, waited, total, tries, pause, automated }
+local g_Run = nil   -- { goal, start, turn, waited, total, tries, pause, automated, done }
 
-local function StopRun(sWhy)
+local function StartRun(iTurns, done)
+	local iTurn = Game.GetGameTurn()
+	g_Run = { goal = iTurn + iTurns, start = iTurn, turn = iTurn, waited = 0, total = 0, tries = 0, pause = 0, automated = {}, done = done }
+	Controls.Panel:SetHide(true)   -- the game will not end a turn while the text box has the keyboard
+end
+
+-- bReached: whether all the turns were played. A test that asked for the turns
+-- carries on from here; otherwise the console comes back.
+local function StopRun(sWhy, bReached)
 	for _, id in ipairs(g_Run.automated) do
 		local pCity = Me():GetCityByID(id)
 		if pCity then pCity:SetProductionAutomated(false) end
 	end
-	local iPlayed, fTotal = Game.GetGameTurn() - g_Run.start, g_Run.total
+	local iPlayed, fTotal, done = Game.GetGameTurn() - g_Run.start, g_Run.total, g_Run.done
 	g_Run = nil
+	if done then return done(bReached, sWhy) end
 	Controls.OpenButton:SetText("Console")
 	Controls.Panel:SetHide(false)
 	Say(sWhy)
@@ -200,7 +209,7 @@ local function StepRun(fDTime)
 		return
 	end
 	if not pPlayer:IsTurnActive() or Game.IsProcessingMessages() then return end
-	if iTurn >= r.goal then return StopRun("Done. It is turn " .. iTurn .. ".") end
+	if iTurn >= r.goal then return StopRun("Done. It is turn " .. iTurn .. ".", true) end
 
 	local eBlock = pPlayer:GetEndTurnBlockingType()
 	if eBlock == Blocks.NO_ENDTURN_BLOCKING_TYPE or eBlock == -1 or eBlock == Blocks.ENDTURN_BLOCKING_UNITS then
@@ -228,19 +237,29 @@ end)
 Command("run", "run 20", "Plays turns by themselves. Makes simple choices for you; units without orders wait.", function(n)
 	local iTurns = math.floor(tonumber(n) or 1)
 	if iTurns < 1 then error("Give a number of turns, for example: run 20", 0) end
-	local iTurn = Game.GetGameTurn()
 	Say("Running " .. iTurns .. " turns. Click the Stop button to stop.")
-	g_Run = { goal = iTurn + iTurns, start = iTurn, turn = iTurn, waited = 0, total = 0, tries = 0, pause = 0, automated = {} }
-	Controls.Panel:SetHide(true)   -- the game will not end a turn while the text box has the keyboard
+	StartRun(iTurns)
 end)
+
+-- Puts a fort on a tile for a player, and announces it the way the game does
+-- when a worker finishes one, so that mods react to it.
+local function PlaceFort(pPlot, id, iPlayer)
+	pPlot:SetImprovementType(id)
+	LuaEvents.Civ51BuildFinished(iPlayer, pPlot:GetX(), pPlot:GetY(), id)
+end
+
+-- Removes the improvement, and lets Spheres of Influence release land that
+-- depended on a fort here.
+local function RazeTile(pPlot)
+	pPlot:SetImprovementType(-1)
+	LuaEvents.Civ51FortRemoved(pPlot:GetX(), pPlot:GetY())
+end
 
 local function PutFort(sType)
 	local pPlot, id = NeedTile(), GameInfoTypes[sType]
 	if id == nil then error("This game does not have " .. sType .. ". Is Spheres of Influence in the pack?", 0) end
 	if pPlot:IsWater() or pPlot:IsCity() or pPlot:IsMountain() then error("A fort cannot stand there.", 0) end
-	pPlot:SetImprovementType(id)
-	-- What the game announces when a worker finishes one, so that mods react to it.
-	LuaEvents.Civ51BuildFinished(Game.GetActivePlayer(), pPlot:GetX(), pPlot:GetY(), id)
+	PlaceFort(pPlot, id, Game.GetActivePlayer())
 	Say("Built at " .. PlotName(pPlot) .. ".")
 end
 Command("wood", "wood", "Puts a wooden fort on the tile.", function() PutFort("IMPROVEMENT_CIV51_WOODEN_FORT") end)
@@ -251,9 +270,7 @@ Command("raze", "raze", "Removes the improvement on the tile.", function()
 		Say("There is nothing to remove at " .. PlotName(pPlot) .. ".")
 		return
 	end
-	pPlot:SetImprovementType(-1)
-	-- Lets Spheres of Influence release land that depended on a fort here.
-	LuaEvents.Civ51FortRemoved(pPlot:GetX(), pPlot:GetY())
+	RazeTile(pPlot)
 	Say("Removed the improvement at " .. PlotName(pPlot) .. ".")
 end)
 
@@ -331,6 +348,248 @@ Command("here", "here", "Fixes the tile to the selected unit's.", function()
 	g_Tile, g_bFixed, g_sShown = pUnit:GetPlot(), true, nil
 end)
 Command("mouse", "mouse", "Lets the tile follow the mouse again.", function() g_bFixed, g_sShown = false, nil end)
+
+---------------------------------------------------------------- test
+-- Checks the frontier rules in the running game. The expected numbers are
+-- written out here on purpose, and not read from SOI_Main.lua, so that a change
+-- there by mistake shows up as a failure.
+local WOOD, STONE = GameInfoTypes.IMPROVEMENT_CIV51_WOODEN_FORT, GameInfoTypes.IMPROVEMENT_FORT
+local CLAIM_RANGE, WOOD_PERCENT, STONE_PERCENT, UPKEEP = 2, 10, 25, 1
+
+local g_Test = nil   -- { ok, bad, skipped, forts, paid }
+
+local function Around(pPlot, iRange)
+	local plots = {}
+	for dx = -iRange, iRange do
+		for dy = -iRange, iRange do
+			local p = Map.PlotXYWithRangeCheck(pPlot:GetX(), pPlot:GetY(), dx, dy, iRange)
+			if p then plots[#plots + 1] = p end
+		end
+	end
+	return plots
+end
+
+local function Distance(a, b) return Map.PlotDistance(a:GetX(), a:GetY(), b:GetX(), b:GetY()) end
+local function IsFrontierOf(p, iPlayer) return p:GetOwner() == iPlayer and not p:IsCity() and p:GetCityPurchaseID() == -1 end
+local function CanBuildOn(p) return not p:IsWater() and not p:IsMountain() and not p:IsCity() end
+
+local function CountFrontier(plots, iPlayer)
+	local n = 0
+	for _, p in ipairs(plots) do if IsFrontierOf(p, iPlayer) then n = n + 1 end end
+	return n
+end
+
+-- What the frontier should pay, worked out separately from the mod.
+local function ExpectedPay(iPlayer)
+	local frontier, forts = {}, {}
+	for i = 0, Map.GetNumPlots() - 1 do
+		local p = Map.GetPlotByIndex(i)
+		if IsFrontierOf(p, iPlayer) then frontier[#frontier + 1] = p end
+		if p:GetOwner() == iPlayer and p:GetImprovementType() == STONE and not p:IsImprovementPillaged() then forts[#forts + 1] = p end
+	end
+	local iSum, iForts = 0, 0
+	for _, p in ipairs(frontier) do
+		local iPercent = WOOD_PERCENT
+		for _, f in ipairs(forts) do if Distance(p, f) <= CLAIM_RANGE then iPercent = STONE_PERCENT end end
+		iSum = iSum + (p:GetYield(YieldTypes.YIELD_FOOD) + p:GetYield(YieldTypes.YIELD_PRODUCTION) + p:GetYield(YieldTypes.YIELD_GOLD)) * iPercent
+		local e = p:GetImprovementType()
+		if (e == WOOD or e == STONE) and not p:IsImprovementPillaged() then iForts = iForts + 1 end
+	end
+	return #frontier, math.floor(iSum / 100), iForts * UPKEEP
+end
+
+LuaEvents.Civ51FrontierPaid.Add(function(iPlayer, iTiles, iTribute, iUpkeep, iBefore, iAfter)
+	if g_Test == nil or iPlayer ~= Game.GetActivePlayer() then return end
+	local iWantTiles, iWantTribute, iWantUpkeep = ExpectedPay(iPlayer)
+	g_Test.paid = {
+		got = iTiles .. " tiles, " .. iTribute .. " tribute, " .. iUpkeep .. " upkeep",
+		want = iWantTiles .. " tiles, " .. iWantTribute .. " tribute, " .. iWantUpkeep .. " upkeep",
+		net = iTribute - iUpkeep, before = iBefore, after = iAfter,
+	}
+end)
+
+local function Check(sName, got, want)
+	if got == want then
+		g_Test.ok = g_Test.ok + 1
+		Say("ok   " .. sName)
+	else
+		g_Test.bad = g_Test.bad + 1
+		Say("FAIL " .. sName .. ": got " .. tostring(got) .. ", wanted " .. tostring(want))
+	end
+end
+
+local function Skip(sName, sWhy)
+	g_Test.skipped = g_Test.skipped + 1
+	Say("skip " .. sName .. ": " .. sWhy)
+end
+
+-- Land with nothing on it, far enough from everyone. Returns the middle tile,
+-- a place for a rival's fort 4 tiles away, and one for a city 3 tiles away.
+local function FindSite()
+	local best
+	for i = 0, Map.GetNumPlots() - 1 do
+		local c = Map.GetPlotByIndex(i)
+		if CanBuildOn(c) and c:GetOwner() == -1 and c:GetNumUnits() == 0 then
+			local iLand, iWater = 0, 0
+			for _, p in ipairs(Around(c, CLAIM_RANGE)) do
+				if p:IsWater() then iWater = iWater + 1 else iLand = iLand + 1 end
+			end
+			-- Some water nearby is better: it shows that forts leave it alone.
+			local iScore = iLand + (iWater > 0 and 10 or 0)
+			if iLand >= 12 and (best == nil or iScore > best.score) then
+				local bClear, pRival, pCity = true, nil, nil
+				for _, p in ipairs(Around(c, 6)) do
+					local d = Distance(c, p)
+					if p:GetOwner() ~= -1 or p:IsCity() or p:GetImprovementType() ~= -1 or (d <= 4 and p:GetNumUnits() > 0) then bClear = false break end
+					if CanBuildOn(p) then
+						if d == 4 then pRival = pRival or p end
+						if d == 3 then pCity = pCity or p end
+					end
+				end
+				if bClear and pRival and pCity then best = { score = iScore, centre = c, rival = pRival, city = pCity } end
+			end
+		end
+	end
+	return best
+end
+
+local function FindRival()
+	for i = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+		if i ~= Game.GetActivePlayer() and Players[i] and Players[i]:IsAlive() then return i end
+	end
+end
+
+local function TestFort(pPlot, id, iPlayer)
+	g_Test.forts[#g_Test.forts + 1] = pPlot
+	PlaceFort(pPlot, id, iPlayer)
+end
+
+local function RazeTestForts()
+	for _, p in ipairs(g_Test.forts) do
+		local e = p:GetImprovementType()
+		if e == WOOD or e == STONE then RazeTile(p) end
+	end
+	g_Test.forts = {}
+end
+
+local function Turns(n)
+	g_Test.paid = nil
+	coroutine.yield(n)
+end
+
+local function CheckPay(sName)
+	local paid = g_Test.paid
+	Check(sName, paid and paid.got or "no payment", paid and paid.want or "a payment")
+end
+
+local function FrontierTest()
+	local iMe, pMe = Game.GetActivePlayer(), Me()
+	local site = FindSite()
+	if site == nil then error("There is no empty land for the test. Start a new game with a larger map or fewer civs.", 0) end
+	local c = site.centre
+	UI.LookAt(c, 0)
+	Say("Testing at " .. PlotName(c) .. ".")
+	local near, land, water = Around(c, CLAIM_RANGE), {}, {}
+	for _, p in ipairs(near) do table.insert(p:IsWater() and water or land, p) end
+
+	TestFort(c, WOOD, iMe)
+	if c:GetOwner() == -1 then error("The fort claimed nothing. Was Spheres of Influence ticked when this game was set up?", 0) end
+	Check("wooden fort claims the land within 2 tiles", CountFrontier(land, iMe), #land)
+	if #water > 0 then Check("water is not claimed", CountFrontier(water, iMe), 0) else Skip("water is not claimed", "no water here") end
+
+	local iRival = FindRival()
+	if iRival then
+		TestFort(site.rival, WOOD, iRival)
+		Check("a rival's fort claims land of its own", site.rival:GetOwner(), iRival)
+		Check("a rival's fort does not take your land", CountFrontier(land, iMe), #land)
+		RazeTile(site.rival)
+		Check("losing it does not touch your land", CountFrontier(land, iMe), #land)
+	else
+		Skip("a rival's fort", "no other civ is alive")
+	end
+
+	Turns(1)
+	Check("land is kept over a turn", CountFrontier(land, iMe), #land)
+	CheckPay("wooden fort pays 10%, less upkeep")
+
+	TestFort(c, STONE, iMe)
+	Check("upgrading to stone keeps the land", CountFrontier(land, iMe), #land)
+	Turns(1)
+	CheckPay("stone fort pays 25%, less upkeep")
+
+	c:SetImprovementPillaged(true)
+	Check("a pillaged fort holds the land until your turn", CountFrontier(land, iMe), #land)
+	Turns(1)
+	Check("then the land is lost", CountFrontier(land, iMe), 0)
+	c:SetImprovementPillaged(false)
+	RazeTestForts()
+
+	-- An abandoned fort: nobody owns it, and no one announced it.
+	g_Test.forts = { c }
+	c:SetImprovementType(WOOD)
+	local pUnit = pMe:InitUnit(GameInfoTypes.UNIT_WARRIOR, c:GetX(), c:GetY())
+	Turns(1)
+	Check("a garrison takes over an abandoned fort", CountFrontier(land, iMe), #land)
+	RazeTestForts()
+	Check("razing the fort releases the land at once", CountFrontier(land, iMe), 0)
+	if pUnit then pUnit:Kill(false, -1) end
+
+	-- More forts than the land can pay for.
+	for _, p in ipairs(land) do if CanBuildOn(p) then TestFort(p, WOOD, iMe) end end
+	local iGold = pMe:GetGold()
+	pMe:SetGold(0)
+	Turns(1)
+	CheckPay("many forts: tribute and upkeep")
+	local paid = g_Test.paid
+	if paid and paid.net < 0 and paid.before < -paid.net then
+		Check("upkeep never takes gold below zero", paid.after, 0)
+	else
+		Skip("upkeep never takes gold below zero", "you could afford it this time")
+	end
+	pMe:SetGold(math.max(iGold, pMe:GetGold()))
+	RazeTestForts()
+
+	TestFort(c, WOOD, iMe)
+	pMe:InitCity(site.city:GetX(), site.city:GetY())
+	Turns(1)
+	Check("a city takes the frontier next to it", CountFrontier(Around(site.city, 1), iMe), 0)
+	local nearCity = Around(site.city, 3)
+	local iBefore = CountFrontier(nearCity, iMe)
+	if iBefore > 0 then
+		Turns(5)
+		Check("then one tile within 3 every 5 turns", iBefore - CountFrontier(nearCity, iMe), 1)
+	else
+		Skip("then one tile within 3 every 5 turns", "no frontier left near the city")
+	end
+end
+
+local function EndTest(sWhy)
+	RazeTestForts()
+	local t = g_Test
+	g_Test = nil
+	Controls.OpenButton:SetText("Console")
+	Controls.Panel:SetHide(false)
+	if sWhy then Say(sWhy) end
+	Say(string.format("%s: %d ok, %d failed, %d skipped.", sWhy and "Test not finished" or (t.bad == 0 and "Test passed" or "Test FAILED"), t.ok, t.bad, t.skipped))
+	Controls.Entry:TakeFocus()
+end
+
+-- The test runs as a coroutine, which pauses while the game plays turns.
+local function ResumeTest()
+	local ok, result = coroutine.resume(g_Test.body)
+	if not ok then EndTest(result)
+	elseif coroutine.status(g_Test.body) == "dead" then EndTest()
+	else
+		StartRun(result, function(bReached, sWhy)
+			if bReached then ResumeTest() else EndTest(sWhy) end
+		end)
+	end
+end
+
+Command("test", "test", "Checks the frontier rules. Plays about 10 turns and founds a city, so use a game you can throw away.", function()
+	g_Test = { ok = 0, bad = 0, skipped = 0, forts = {}, body = coroutine.create(FrontierTest) }
+	ResumeTest()
+end)
 
 Command("lua", "lua Game.GetGameTurn()", "Runs a line of Lua and shows the result.", nil)
 local function RunLua(code)
