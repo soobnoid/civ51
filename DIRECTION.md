@@ -241,7 +241,7 @@ If a rewrite of the core ever looks worth it, it should be a separate project wi
 
 | Idea | Can a mod do it? |
 | --- | --- |
-| Sharper textures, better icons | Probably. The pack can replace other files by name, but textures inside the game's archives are untested |
+| Sharper textures, better icons | Not settled. The pack can replace other files by name, but by default not the terrain textures in the game's archives. See step 4c of the [plan](PLAN.md) |
 | Terrain and border styling | Partly. The pack already adds tile styles, and other settings files look open |
 | DLSS, MetalFX temporal upscaling, modern anti-aliasing | No. They have to be built into the game's renderer, and need motion data that this one does not provide |
 | Simple upscaling or sharpening of the finished picture | Outside the game only. Tools for that exist on Windows and Linux |

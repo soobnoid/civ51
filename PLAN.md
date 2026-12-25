@@ -199,8 +199,10 @@ This recolours the game's own forest textures when the pack is built, and keeps 
 
 **First try (25 Dec 2026):** the pack loaded, but the colours stayed normal. It had recoloured `forest_europe.dds` and its set, while the game program asks for `forest_europe_2.dds` and its set, from another archive. The test now recolours both.
 
-- [ ] Look at a forest and a jungle again. If they have changed colour, this works.
-- [ ] If not, `config.ini` has `LooseFilesOverridePAK = 0`, which stops loose files from replacing archived ones. Try it at 1. Every player would have to change it, so an archive of our own, as the stock DLC has, would be better in the long run.
+**Second try (25 Dec 2026):** still normal, with the right files in the pack and the pack loaded. So loose textures do not replace archived ones by default.
+
+- [ ] Set `LooseFilesOverridePAK = 1` in `config.ini`, which lets newer loose files replace archived ones, and look again. This shows whether the files themselves are right.
+- [ ] If that works, find a way that does not need every player to change a setting. The stock DLC lists its own archives under `<Paks>` in its manifest, but keeps them in the game's `Resource` folder, outside the DLC folder.
 - [ ] If so, try a sharper forest and jungle first. See [DIRECTION.md](DIRECTION.md#graphics).
 
 ## 5. Loader
