@@ -33,6 +33,12 @@
 // styles. They go into a copy of the game's Highlights.xml, which the pack
 // overrides by name. A style with a stock name replaces the stock one.
 //
+// Textures: a loose texture in the pack does not replace one in the game's own
+// archives. The game also reads a folder named Resource/Overrides, which does
+// not normally exist, and gives it the same priority as a DLC's archives. The
+// texture test goes there. The installer keeps a list of what it added, and
+// removes exactly that on the next --install or --uninstall.
+//
 // Scenario packs: --scenario <name> packs a stock scenario, with the changes
 // in tools/scenarios/<name>.js, so it can be hosted from the multiplayer
 // lobby. Its database changes apply to every game while the pack is
@@ -198,8 +204,19 @@ function main() {
     if (p && fs.existsSync(p)) { fs.rmSync(p); console.log(`Removed ${p}`); }
   };
 
+  const overrides = path.join(findInsensitive(path.dirname(assets), 'resource') || path.join(path.dirname(assets), 'Resource'), 'Overrides');
+  const textureNote = path.join(installed, 'installed-textures.txt');   // remembers files added to Resource/Overrides
+  const removeTextures = () => {
+    if (!fs.existsSync(textureNote)) return;
+    const names = fs.readFileSync(textureNote, 'utf8').split('\n').filter(Boolean);
+    for (const n of names) fs.rmSync(path.join(overrides, path.basename(n)), { force: true });
+    if (fs.existsSync(overrides) && !fs.readdirSync(overrides).length) fs.rmdirSync(overrides);
+    console.log(`Removed ${names.length} texture(s) from ${overrides}`);
+  };
+
   if (arg('--uninstall')) {
     removeMap();
+    removeTextures();
     if (fs.existsSync(installed)) { fs.rmSync(installed, { recursive: true }); console.log(`Removed ${installed}`); }
     else console.log(`Not installed: ${installed}`);
     return;
@@ -292,22 +309,20 @@ function main() {
   }
 
   // Texture test: each kind gets its own colour, to show which file is drawn where.
+  const textures = [];
   if (process.argv.includes('--texture-test')) {
     // The game draws the "_2" files. The set without it, in TerrainTextures, seems to be left over.
     const pattern = /^(forest|jungle)_(overlay_)?(africa|america|asia|europe|generic)(_2)?\.dds$/;
-    fs.mkdirSync(path.join(out, 'textures'), { recursive: true });
-    const painted = [];
     for (const name of ['terraintextures', 'upgrade1textures']) {
       const archive = findInsensitive(path.dirname(assets), `resource/dx9/${name}.fpk`);
       if (!archive) { console.error(`Resource/DX9/${name}.fpk was not found, so there are no textures to test with.`); process.exit(1); }
       for (const t of readArchive(archive, pattern)) {
         const colour = t.name.includes('_overlay_') ? 0xFFE0 : t.name.startsWith('forest') ? 0xF81F : 0x07FF;
         if (!paint(t.data, colour)) { console.error(`${t.name} is not in the expected format.`); process.exit(1); }
-        fs.writeFileSync(path.join(out, 'textures', t.name), t.data);
-        painted.push(t.name);
+        textures.push(t);
       }
     }
-    console.log(`Texture test: ${painted.length} files. Forest is pink, jungle is cyan, their overlays are yellow.`);
+    console.log(`Texture test: ${textures.length} files. Forest is pink, jungle is cyan, their overlays are yellow.`);
   }
 
   // Database changes.
@@ -478,9 +493,18 @@ function main() {
 
   if (arg('--install')) {
     removeMap();
+    removeTextures();
+    const taken = textures.filter(t => fs.existsSync(path.join(overrides, t.name)));
+    if (taken.length) { console.error(`${overrides} already holds ${taken[0].name}, which this tool did not put there. Nothing was installed.`); process.exit(1); }
     fs.rmSync(installed, { recursive: true, force: true });
     fs.cpSync(out, installed, { recursive: true });
     console.log(`Installed: ${installed}`);
+    if (textures.length) {
+      fs.writeFileSync(textureNote, textures.map(t => t.name).join('\n') + '\n');
+      fs.mkdirSync(overrides, { recursive: true });
+      for (const t of textures) fs.writeFileSync(path.join(overrides, t.name), t.data);
+      console.log(`Textures: ${overrides}`);
+    }
     if (scenario) {
       const user = findUserDir();
       if (!user) {

@@ -201,8 +201,19 @@ This recolours the game's own forest textures when the pack is built, and keeps 
 
 **Second try (25 Dec 2026):** still normal, with the right files in the pack and the pack loaded. So loose textures do not replace archived ones by default.
 
-- [ ] Set `LooseFilesOverridePAK = 1` in `config.ini`, which lets newer loose files replace archived ones, and look again. This shows whether the files themselves are right.
-- [ ] If that works, find a way that does not need every player to change a setting. The stock DLC lists its own archives under `<Paks>` in its manifest, but keeps them in the game's `Resource` folder, outside the DLC folder.
+**Third try (25 Dec 2026):** still normal with `LooseFilesOverridePAK = 1` in `config.ini`. The setting is back at 0.
+
+**How the game does it.** From the game program and its files:
+
+- Each stock DLC lists archives in its manifest, under `<Paks>`. The game loads them by name from `Resource/DX9` and `Resource/Common`, with priority 4. Its own archives have priority 0. When two archives hold a file of the same name, the higher priority should win.
+- The files bear this out. The second expansion ships 455 interface textures under names the base game already uses, with different contents.
+- The forests were not patched that way. A free update added new files ending in `_2`, and the game program was changed to ask for them.
+- The game also registers a folder called `Resource/Overrides`, with the same priority 4. It takes loose files, and archives too. The folder is not there in a normal install.
+
+**Fourth try:** the test now puts its textures in `Resource/Overrides`. The installer removes them again on the next `--install` or `--uninstall`.
+
+- [ ] Look at a forest and a jungle again. If they have changed colour, this is the way to ship textures, with no settings to change.
+- [ ] If not, build an archive and list it under `<Paks>`.
 - [ ] If so, try a sharper forest and jungle first. See [DIRECTION.md](DIRECTION.md#graphics).
 
 ## 5. Loader
