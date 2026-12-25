@@ -189,7 +189,16 @@ The fort's upkeep, a warrior to guard it and a worker to improve the tile come o
 
 Before drawing anything, find out whether the pack can replace a texture that ships inside the game's archives.
 
-- [ ] Put a bright pink `forest_europe.dds` in the pack and look at a forest. If it is pink, this works.
+**Built, not yet tried in the game:**
+
+```
+node tools/make-dlc.js --texture-test --install
+```
+
+This recolours the game's own forest textures when the pack is built, and keeps the tree shapes. Forest is pink, jungle is cyan, and the matching overlay textures are yellow. Run the installer again without `--texture-test` to undo it.
+
+- [ ] Look at a forest and a jungle. If they have changed colour, this works.
+- [ ] If not, the game may read its archives first. Try packing the textures in an archive of our own, as the stock DLC does.
 - [ ] If so, try a sharper forest and jungle first. See [DIRECTION.md](DIRECTION.md#graphics).
 
 ## 5. Loader

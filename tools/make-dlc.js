@@ -8,6 +8,7 @@
 //   node tools/make-dlc.js --only "Sync Probe"   include only the named mod(s), comma separated
 //   node tools/make-dlc.js --scenario scramble   build a scenario pack (see tools/scenarios/)
 //   node tools/make-dlc.js --hashes        also list a hash per file, to find why two pack IDs differ
+//   node tools/make-dlc.js --texture-test       colour forests and jungle, to see if textures can be replaced
 //   node tools/make-dlc.js --user <dir>    the Civ V user folder, if --install cannot find it
 //
 // How it works: the pack's manifest reuses Brave New World's app ID and key, so
@@ -112,6 +113,37 @@ function findUserDir() {
     `${home}/.local/share/Aspyr/${name}`,
   ];
   return roots.find(r => fs.existsSync(r)) || null;
+}
+
+// The .dds files in one of the game's texture archives whose names match.
+// Layout: version, "FPK_", 2 bytes, file count, then per file: name length,
+// name padded to 4 bytes, 8 unknown bytes, size, offset.
+function readArchive(file, pattern) {
+  const b = fs.readFileSync(file);
+  if (b.toString('latin1', 4, 8) !== 'FPK_') throw new Error(`${file} is not an FPK archive`);
+  const found = [];
+  let pos = 14;
+  for (let i = b.readUInt32LE(10); i > 0; i--) {
+    const length = b.readUInt32LE(pos);
+    const name = b.toString('latin1', pos + 4, pos + 4 + length).toLowerCase();
+    pos += 4 + Math.ceil(length / 4) * 4 + 8;
+    const size = b.readUInt32LE(pos), offset = b.readUInt32LE(pos + 4);
+    pos += 8;
+    if (pattern.test(name)) found.push({ name, data: Buffer.from(b.subarray(offset, offset + size)) });
+  }
+  return found;
+}
+
+// Paints a DXT5 texture one flat colour. Each 16 byte block is 8 bytes of
+// transparency, kept so that trees keep their shape, then 8 bytes of colour.
+function paint(dds, rgb565) {
+  if (dds.toString('latin1', 0, 4) !== 'DDS ' || dds.toString('latin1', 84, 88) !== 'DXT5') return false;
+  for (let p = 128; p + 16 <= dds.length; p += 16) {
+    dds.writeUInt16LE(rgb565, p + 8);
+    dds.writeUInt16LE(rgb565, p + 10);
+    dds.writeUInt32LE(0, p + 12);
+  }
+  return true;
 }
 
 function readMods(scenario) {
@@ -257,6 +289,21 @@ function main() {
     }
     fs.mkdirSync(path.join(out, 'overlays'), { recursive: true });
     fs.writeFileSync(path.join(out, 'overlays', 'highlights.xml'), xml, 'latin1');
+  }
+
+  // Texture test: each kind gets its own colour, to show which file is drawn where.
+  if (process.argv.includes('--texture-test')) {
+    const archive = findInsensitive(path.dirname(assets), 'resource/dx9/terraintextures.fpk');
+    if (!archive) { console.error('Resource/DX9/TerrainTextures.fpk was not found, so there are no textures to test with.'); process.exit(1); }
+    fs.mkdirSync(path.join(out, 'textures'), { recursive: true });
+    const painted = [];
+    for (const t of readArchive(archive, /^(forest|jungle)_(overlay_)?(africa|america|asia|europe|generic)\.dds$/)) {
+      const colour = t.name.includes('_overlay_') ? 0xFFE0 : t.name.startsWith('forest') ? 0xF81F : 0x07FF;
+      if (!paint(t.data, colour)) { console.error(`${t.name} is not in the expected format.`); process.exit(1); }
+      fs.writeFileSync(path.join(out, 'textures', t.name), t.data);
+      painted.push(t.name);
+    }
+    console.log(`Texture test: ${painted.length} files. Forest is pink, jungle is cyan, their overlays are yellow.`);
   }
 
   // Database changes.
