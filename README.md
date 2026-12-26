@@ -214,7 +214,11 @@ Found on 25 Dec 2026, in an internet game between a Mac host and a Linux player.
 
 **Fix.** Every pack now carries a copy of `MapmakerUtilities.lua`, which all stock map scripts load, with [map-rounding.lua](tools/lua/map-rounding.lua) in front. It rounds numbers before the engine sees them. Every player needs the pack.
 
-**Checked** by running the real map scripts outside the game, once cutting and once rounding, with 4 seeds on each of 12 scripts. Without the fix 41 of 48 maps differed. With it, none did. Not yet tried between two real machines. To see that it is active, look for `CIV51MAP rounding on` in `Lua.log`.
+**Checked** by running the real map scripts outside the game, once cutting and once rounding, with 4 seeds on each of 12 scripts. Without the fix 41 of 48 maps differed. With it, none did.
+
+**Tried between a Mac and Linux** over the internet later the same day: map, units and random numbers matched for three turns. When the Linux player founded a city, two lists differed: the count of building classes, and free specialists per improvement. The pack adds rows to both tables, so the likely cause is that the two machines had different versions of the pack, or that its database rows did not load on Linux. The Linux game stopped responding during turn 4, for a reason not known yet. The `CIV51PACK` line in the Linux player's `Lua.log` will settle the first question.
+
+To see that it is active, look for `CIV51MAP rounding on` in `Lua.log`.
 
 ### The Mac version gate
 
