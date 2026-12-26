@@ -204,7 +204,17 @@ MPPatch's native code is cross-compiled on Linux for both Linux and Windows; it 
 - The native Mac build has refused to join Windows and Linux games since it went 64-bit in 2019 ("version mismatch"). This happens with no mods at all. The cause is found and a fix works; see "The Mac version gate" below.
 - MPPatch has no Mac port ([issue #85](https://github.com/Lymia/MPPatch/issues/85)). The DLC pack avoids the need for one, if it loads on the Mac as it is reported to.
 
-With the version change and the DLC pack, a native Mac has joined and played a modded LAN game hosted on Windows. Internet games and Linux hosts are untested.
+With the version change and the DLC pack, a native Mac has joined and played a modded LAN game hosted on Windows. A Mac has also hosted an internet game that a Linux player joined, but the two started out of step; see the next section. Linux hosts are untested.
+
+### Different maps on the Mac
+
+Found on 25 Dec 2026, in an internet game between a Mac host and a Linux player. The two machines disagreed about where everyone started. The Linux player's orders went to units the Mac had elsewhere, and after the first turn the game copied the host's state across, which moved their units to another part of the map.
+
+**Cause.** In multiplayer each machine makes the map for itself, from the same random seed, and expects the same answer. The stock map scripts pass fractions to engine functions that take whole numbers, for example `BuildRidges((numPlates * 2) / 3, ...)`. The 64-bit Mac build cuts the fraction off, and the 32-bit builds round it. One mountain ridge more or less uses up different random numbers, and everything after that differs. No mod is needed for this to happen.
+
+**Fix.** Every pack now carries a copy of `MapmakerUtilities.lua`, which all stock map scripts load, with [map-rounding.lua](tools/lua/map-rounding.lua) in front. It rounds numbers before the engine sees them. Every player needs the pack.
+
+**Checked** by running the real map scripts outside the game, once cutting and once rounding, with 4 seeds on each of 12 scripts. Without the fix 41 of 48 maps differed. With it, none did. Not yet tried between two real machines. To see that it is active, look for `CIV51MAP rounding on` in `Lua.log`.
 
 ### The Mac version gate
 

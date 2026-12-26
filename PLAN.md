@@ -188,9 +188,11 @@ The fort's upkeep, a warrior to guard it and a worker to improve the tile come o
 - Each turn the script works out the price, takes the gold, and stops holding the resource back. If the gold is not there, the contract stays and the resource is withheld.
 - Scripts cannot ask the game for a path, so we need our own small path search. Run it once per turn for each contract, using whole numbers only.
 
+**Decided (25 Dec 2026):** a wooden fort is enough to import.
+
 **Open questions**
 
-- Does a wooden fort allow imports, or only a stone one?
+- Does an import held only by a wooden fort cost 1 gold more?
 - What happens to the contract if its city is captured?
 
 **Watch for:** Venice and Portugal, whose abilities already reward trade and distant luxuries. Test both in the scenario.

@@ -33,6 +33,10 @@
 // styles. They go into a copy of the game's Highlights.xml, which the pack
 // overrides by name. A style with a stock name replaces the stock one.
 //
+// Map scripts: the pack holds a copy of the expansion's MapmakerUtilities.lua
+// with tools/lua/map-rounding.lua in front, so that every machine makes the
+// same map. See that file for why.
+//
 // Textures: a loose texture in the pack does not replace one in the game's own
 // archives. The game also reads a folder named Resource/Overrides, which does
 // not normally exist, and gives it the same priority as a DLC's archives. The
@@ -306,6 +310,15 @@ function main() {
     }
     fs.mkdirSync(path.join(out, 'overlays'), { recursive: true });
     fs.writeFileSync(path.join(out, 'overlays', 'highlights.xml'), xml, 'latin1');
+  }
+
+  // Map scripts that give the same map on every build.
+  {
+    const stock = findInsensitive(exp2, 'gameplay/lua/mapmakerutilities.lua');
+    if (!stock) { console.error('MapmakerUtilities.lua was not found, so maps would differ between Mac and other players.'); process.exit(1); }
+    fs.mkdirSync(path.join(out, 'gameplay'), { recursive: true });
+    fs.writeFileSync(path.join(out, 'gameplay', 'mapmakerutilities.lua'),
+      fs.readFileSync(path.join(__dirname, 'lua', 'map-rounding.lua'), 'latin1') + '\r\n' + fs.readFileSync(stock, 'latin1'), 'latin1');
   }
 
   // Texture test: each kind gets its own colour, to show which file is drawn where.
