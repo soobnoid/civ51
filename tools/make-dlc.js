@@ -4,7 +4,7 @@
 //   node tools/make-dlc.js                 build into dist/mp_civ51
 //   node tools/make-dlc.js --install       also copy it into the game's DLC folder
 //   node tools/make-dlc.js --uninstall     remove it from the game's DLC folder
-//   node tools/make-dlc.js --game <dir>    use this Assets folder instead of searching
+//   node tools/make-dlc.js --game <dir>    use this game folder instead of searching
 //   node tools/make-dlc.js --only "Sync Probe"   include only the named mod(s), comma separated
 //   node tools/make-dlc.js --scenario scramble   build a scenario pack (see tools/scenarios/)
 //   node tools/make-dlc.js --hashes        also list a hash per file, to find why two pack IDs differ
@@ -89,23 +89,48 @@ function findInsensitive(root, relative) {
   return cur;
 }
 
+// Every folder Steam keeps games in: the usual places, and the libraries listed there.
+function steamLibraries() {
+  const home = os.homedir();
+  const found = [
+    'C:/Program Files (x86)/Steam',
+    'C:/Program Files/Steam',
+    `${home}/Library/Application Support/Steam`,
+    `${home}/.local/share/Steam`,
+    `${home}/.steam/steam`,
+    `${home}/.steam/root`,
+    `${home}/.var/app/com.valvesoftware.Steam/.local/share/Steam`,
+    `${home}/snap/steam/common/.local/share/Steam`,
+  ].filter(d => fs.existsSync(d));
+  for (const d of [...found]) {
+    const list = findInsensitive(d, 'steamapps/libraryfolders.vdf');
+    if (!list) continue;
+    for (const m of fs.readFileSync(list, 'utf8').matchAll(/"path"\s+"([^"]+)"/g)) found.push(m[1].replace(/\\\\/g, '/'));
+  }
+  return found;
+}
+
+// Where each build of the game keeps its files, inside its Steam folder. The
+// native Linux build comes first: that folder can also hold an "Assets" left by
+// the Windows build, which the Linux game never reads.
+const LAYOUTS = [
+  'steamassets/assets',
+  'Civilization V.app/Contents/Assets/Assets',
+  'Civilization V.app/Contents/Assets',
+  'Civilization V.app/Contents/Home/Assets',
+  'Assets',
+];
+
 function findAssets() {
   const given = arg('--game');
-  if (typeof given === 'string') return given;
-  const home = os.homedir();
-  const game = "Sid Meier's Civilization V";
-  const roots = [
-    `C:/Program Files (x86)/Steam/steamapps/common/${game}`,
-    `C:/Program Files/Steam/steamapps/common/${game}`,
-    `${home}/Library/Application Support/Steam/steamapps/common/${game}/Civilization V.app/Contents`,
-    `${home}/Library/Application Support/Steam/steamapps/common/${game}/Civilization V.app/Contents/Assets`,
-    `${home}/Library/Application Support/Steam/steamapps/common/${game}/Civilization V.app/Contents/Home`,
-    `${home}/.local/share/Steam/steamapps/common/${game}`,
-    `${home}/.steam/steam/steamapps/common/${game}`,
-  ];
+  const roots = typeof given === 'string' ? [given]
+    : steamLibraries().map(l => findInsensitive(l, "steamapps/common/Sid Meier's Civilization V")).filter(Boolean);
   for (const r of roots) {
-    const a = findInsensitive(r, 'assets');
-    if (a && findInsensitive(a, 'dlc/expansion2')) return a;
+    // --game may name the Assets folder itself, or the game's folder.
+    for (const layout of typeof given === 'string' ? ['', ...LAYOUTS] : LAYOUTS) {
+      const a = layout ? findInsensitive(r, layout) : r;
+      if (a && fs.existsSync(a) && findInsensitive(a, 'dlc/expansion2')) return a;
+    }
   }
   return null;
 }
@@ -200,7 +225,7 @@ function readMods(scenario) {
 function main() {
   const assets = findAssets();
   if (!assets) {
-    console.error('Could not find the game. Pass its Assets folder with --game <dir>.');
+    console.error('Could not find the game, so nothing was built or installed. Pass its folder with --game <dir>: in Steam, right-click the game, Manage, Browse local files.');
     process.exit(1);
   }
   const dlcDir = findInsensitive(assets, 'dlc');

@@ -37,7 +37,7 @@ node tools/make-dlc.js --install    build, then copy it into the game's DLC fold
 node tools/make-dlc.js --uninstall  remove it again
 ```
 
-`--game <Assets folder>` names the game if it is not found. `--only "Sync Probe"` packs one mod.
+`--game <game folder>` names the game if it is not found. `--only "Sync Probe"` packs one mod.
 
 How it works:
 
@@ -64,7 +64,7 @@ Limits:
 - It replaces `InGame.lua`, so it conflicts with any other mod or pack that does (other MP ModsPacks, for example).
 - Database changes must be XML files named in `<UpdateDatabase>` in the mod's `.modinfo.template`. SQL files are refused.
 - Steam's "verify integrity of game files" should leave the folder alone (it normally ignores files it does not know), so use `--uninstall` to remove it.
-- On the Mac the DLC folder is inside the app bundle, in `Civilization V.app/Contents/Assets/Assets/DLC` on the current Steam version.
+- On the Mac the DLC folder is inside the app bundle, in `Civilization V.app/Contents/Assets/Assets/DLC` on the current Steam version. On native Linux it is `steamassets/assets/dlc` in the game's folder. An `Assets` folder next to that belongs to the Windows build, and the Linux game does not read it.
 - Pack IDs only match between machines on the same platform. A Mac and a Windows install give different IDs from the same commit, because the stock files differ: Windows has text in 10 languages and the Mac in 5, and one lobby screen and the manifest differ slightly. To compare across platforms, use the shared ID. To find out which files differ, run the build with `--hashes` on both.
 
 ## Spheres of Influence
@@ -218,7 +218,9 @@ Found on 25 Dec 2026, in an internet game between a Mac host and a Linux player.
 
 **Checked** by running the real map scripts outside the game, once cutting and once rounding, with 4 seeds on each of 12 scripts. Without the fix 41 of 48 maps differed. With it, none did.
 
-**Tried between a Mac and Linux** over the internet later the same day: map, units and random numbers matched for three turns. When the Linux player founded a city, two lists differed: the count of building classes, and free specialists per improvement. The pack adds rows to both tables, so the likely cause is that the two machines had different versions of the pack, or that its database rows did not load on Linux. The Linux game stopped responding during turn 4, for a reason not known yet. The `CIV51PACK` line in the Linux player's `Lua.log` will settle the first question.
+**Tried between a Mac and Linux** over the internet later the same day: map, units and random numbers matched for three turns. When the Linux player founded a city, two lists differed: the count of building classes, and free specialists per improvement. The pack adds rows to both tables. A second game reached turn 7 with the same mismatch.
+
+The cause: the Linux game never had the pack. The version check got no answer from it, and its own output lists every DLC it found, without ours. The native Linux build keeps its files in `steamassets/assets`, where the installer did not look. It does now. In both games the Linux build then crashed, on turn 4 and turn 7. Whether that comes from the missing pack is not known yet.
 
 To see that it is active, look for `CIV51MAP rounding on` in `Lua.log`.
 
