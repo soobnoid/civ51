@@ -33,6 +33,11 @@
 // styles. They go into a copy of the game's Highlights.xml, which the pack
 // overrides by name. A style with a stock name replaces the stock one.
 //
+// Version check: every pack holds tools/lua/civ51_packcheck.lua, which compares
+// packs at the start of a multiplayer game. It uses the shared ID, a hash of
+// this repo's own files only. The pack ID above also covers the copies of game
+// files, which differ a little between Windows and Mac.
+//
 // Map scripts: the pack holds a copy of the expansion's MapmakerUtilities.lua
 // with tools/lua/map-rounding.lua in front, so that every machine makes the
 // same map. See that file for why.
@@ -175,7 +180,7 @@ function readMods(scenario) {
       if (!/\.xml$/i.test(d)) { console.error(`${name}: ${d} is not XML. Only XML database files can be packed.`); process.exit(1); }
     }
     const isData = n => data.some(d => d.toLowerCase() === n.toLowerCase());
-    const files = fs.readdirSync(full).filter(n => !n.endsWith('.template') && n !== 'pack.json' && !isData(n));
+    const files = fs.readdirSync(full).filter(n => !n.startsWith('.') && !n.endsWith('.template') && n !== 'pack.json' && !isData(n));
     let option = null;
     if (fs.existsSync(path.join(full, 'pack.json'))) {
       option = JSON.parse(fs.readFileSync(path.join(full, 'pack.json'), 'utf8'));
@@ -296,6 +301,22 @@ function main() {
       fs.writeFileSync(path.join(out, 'frontend', path.basename(f.from)), patched(findInsensitive(assets, f.from), f.from, f.patches), 'latin1');
     }
   }
+
+  // Version check, with an ID that is the same on every platform.
+  const shared = crypto.createHash('sha256');
+  const include = (name, file) => shared.update(name + '\0' + fs.readFileSync(file, 'latin1').replace(/\r/g, '') + '\0', 'latin1');
+  const luaDir = path.join(__dirname, 'lua');
+  for (const f of ['civ51_packcheck.lua', 'map-rounding.lua']) include(f, path.join(luaDir, f));
+  for (const mod of [...mods].sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    shared.update(`mod ${mod.name} ${mod.option ? mod.option.option : ''}\0`);
+    for (const f of [...mod.files, ...mod.data].sort()) include(f.toLowerCase(), path.join(mod.dir, f));
+  }
+  if (scenario) include('scenario', path.join(__dirname, 'scenarios', arg('--scenario') + '.js'));
+  const sharedId = shared.digest('hex').slice(0, 8);
+  fs.writeFileSync(path.join(out, 'ui', 'civ51_packcheck.lua'),
+    fs.readFileSync(path.join(luaDir, 'civ51_packcheck.lua'), 'latin1').replace('@@SHARED@@', sharedId), 'latin1');
+  fs.writeFileSync(path.join(out, 'ui', 'civ51_packcheck.xml'), '<?xml version="1.0" encoding="utf-8"?>\r\n<Context>\r\n</Context>\r\n');
+  lines.push({ name: 'civ51_packcheck', option: null });
 
   // Tile highlight styles.
   const styles = mods.flatMap(m => m.highlights);
@@ -441,7 +462,7 @@ function main() {
     '\t\t\ttable.insert(on, name)',
     '\t\tend',
     '\tend',
-    '\tprint("CIV51PACK id=@@ID@@ data=" .. tostring(data) .. " on=" .. table.concat(on, ",") .. " off=" .. table.concat(off, ",") .. " difficulty=" .. tostring(Game.GetHandicapType()))',
+    `\tprint("CIV51PACK id=@@ID@@ shared=${sharedId} data=" .. tostring(data) .. " on=" .. table.concat(on, ",") .. " off=" .. table.concat(off, ",") .. " difficulty=" .. tostring(Game.GetHandicapType()))`,
     'end',
     '',
   ].join('\r\n');
@@ -499,6 +520,7 @@ function main() {
   console.log(`Data:  ${modData.length} database file(s)`);
   console.log(`Optional: ${optional.map(m => `${m.name} (${m.option.label})`).join(', ') || 'none'}`);
   console.log(`ID:    ${id}`);
+  console.log(`Shared ID: ${sharedId} (the same on every platform; players must match)`);
   if (scenario) console.log(`Scenario: ${scenario.name} (${scenario.data.length} database files, ${textRows} text entries)`);
   console.log(`Mods:  ${mods.map(m => m.name).join(', ') || 'none'}`);
   console.log(`Loads: ${lines.length} script(s)`);

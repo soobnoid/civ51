@@ -288,7 +288,7 @@ The Mac version draws with Metal, so a simpler upscaler is possible in principle
 
 - Windows and Linux together, with the DLC pack and with MPPatch.
 - Internet games. A Mac hosted one for a Linux player on 25 Dec 2026. It started out of step because the two made different maps. Try again with the fix described in the [README](README.md#different-maps-on-the-mac).
-- Warn in the lobby when players have different packs. Pack IDs differ between Windows and Mac, so this needs a second ID that covers only the parts that must match.
+- Warn about different packs in the lobby too. The version check (see the [README](README.md#dlc-pack)) runs a few seconds after the game starts.
 - A persistent server and correspondence play. See "Open work" in the [README](README.md#open-work).
 
 **Testing**

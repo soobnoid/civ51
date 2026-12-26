@@ -50,7 +50,9 @@ How it works:
 
 **Database changes** (new units, buildings, text) are packed too. They are appended to a copy of the expansion's game options file, which the pack overrides by name. That file is among the last the game loads, so the changes see the complete database. Optional mods rely on this as well. Two other routes were tried and dropped: a data file listed in the pack's own manifest is ignored by the game, and the Mongolia DLC's unit file loads before the expansion's own data.
 
-The pack prints one line to `Lua.log` at the start of each game: `CIV51PACK id=... data=true on=... off=...`, giving the pack ID, whether its database rows loaded, and which scripts are on and off. `Database.log` shows any error in the packed XML.
+The pack prints one line to `Lua.log` at the start of each game: `CIV51PACK id=... shared=... data=true on=... off=...`, giving the pack ID, the shared ID, whether its database rows loaded, and which scripts are on and off. `Database.log` shows any error in the packed XML.
+
+**Version check.** The game lets players join with different packs. So a few seconds into each multiplayer game, every machine says in chat which pack it has (`civ51 pack 7fe23441, data 82-30-...`), and each player gets a notification: "Packs match", or "Packs do not match" with the reason. The reasons it can tell apart are another version, data that did not load, other game data (such as different DLC), and no answer at all. The ID in chat is the **shared ID**. The build prints it, and it is the same on Windows, Linux and Mac for the same version of the mods. Tested outside the game only.
 
 Tested so far (Windows, single player): the game loads the pack, runs its scripts, and reads its database rows. Also tested over LAN between Windows and a native Mac, with the Scramble for Africa pack. Not yet tested: the game option, Spheres of Influence itself, Linux.
 
@@ -63,7 +65,7 @@ Limits:
 - Database changes must be XML files named in `<UpdateDatabase>` in the mod's `.modinfo.template`. SQL files are refused.
 - Steam's "verify integrity of game files" should leave the folder alone (it normally ignores files it does not know), so use `--uninstall` to remove it.
 - On the Mac the DLC folder is inside the app bundle, in `Civilization V.app/Contents/Assets/Assets/DLC` on the current Steam version.
-- Pack IDs only match between machines on the same platform. A Mac and a Windows install give different IDs from the same commit, because the stock files differ: Windows has text in 10 languages and the Mac in 5, and one lobby screen and the manifest differ slightly. To compare across platforms, run the build with `--hashes` on both. The map and the files under `ui/` should match.
+- Pack IDs only match between machines on the same platform. A Mac and a Windows install give different IDs from the same commit, because the stock files differ: Windows has text in 10 languages and the Mac in 5, and one lobby screen and the manifest differ slightly. To compare across platforms, use the shared ID. To find out which files differ, run the build with `--hashes` on both.
 
 ## Spheres of Influence
 
