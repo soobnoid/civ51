@@ -1,4 +1,4 @@
--- Spheres of Influence (v0.2): frontier borders
+-- Spheres of Influence (v0.3): frontier borders
 --
 -- A frontier tile is a tile a player owns that belongs to no city. The engine
 -- draws it inside the player's borders and applies normal border rules to it,
@@ -10,6 +10,9 @@
 --   * Frontier pays TRIBUTE_PERCENT of its tile yields as gold, or
 --     WOODEN_TRIBUTE_PERCENT where only wooden forts are in range; each
 --     frontier fort of either kind costs FORT_UPKEEP gold per turn.
+--   * Frontier gives STRATEGIC_PERCENT of the strategic resources on it. The
+--     game counts them in full, so the capital gets hidden buildings
+--     (SOI_Data.xml) that take the rest away. Luxuries still count in full.
 --   * Frontier with no intact fort in range is lost.
 --   * Cities absorb frontier: tiles next to a city at once, then one more tile
 --     within 3 of each city every INCORPORATE_INTERVAL turns.
@@ -25,6 +28,7 @@ local FRONTIER_RADIUS      = 2
 local TRIBUTE_PERCENT      = 25
 local WOODEN_TRIBUTE_PERCENT = 10
 local FORT_UPKEEP          = 1
+local STRATEGIC_PERCENT    = 50
 local INCORPORATE_INTERVAL = 5
 local CITY_WORK_RADIUS     = 3
 
@@ -104,6 +108,84 @@ local function GrantWoodenFort(pPlayer)
 	end
 end
 
+-- Strategic resources: the hidden building that takes one away, by resource.
+local WITHHOLD = {}
+for row in GameInfo.Building_ResourceQuantity() do
+	if string.find(row.BuildingType, "BUILDING_CIV51_WITHHOLD_", 1, true) == 1 then
+		WITHHOLD[#WITHHOLD + 1] = { resource = GameInfoTypes[row.ResourceType], building = GameInfoTypes[row.BuildingType], type = row.ResourceType }
+	end
+end
+table.sort(WITHHOLD, function(a, b) return a.resource < b.resource end)
+
+-- CONNECTS[improvement][resource]: the improvement makes the resource usable.
+local CONNECTS = {}
+for row in GameInfo.Improvement_ResourceTypes() do
+	if row.ResourceTrade then
+		local eImprovement = GameInfoTypes[row.ImprovementType]
+		CONNECTS[eImprovement] = CONNECTS[eImprovement] or {}
+		CONNECTS[eImprovement][GameInfoTypes[row.ResourceType]] = true
+	end
+end
+
+-- TRADE_TECH[resource]: the technology that makes it usable.
+local TRADE_TECH = {}
+for _, w in ipairs(WITHHOLD) do
+	TRADE_TECH[w.resource] = GameInfoTypes[GameInfo.Resources[w.resource].TechCityTrade]
+end
+
+-- Some leaders find more of a resource, such as Russia. Returns the extra percent.
+local function ResourceBonus(pPlayer, sResource)
+	local iBonus = 0
+	local leader = GameInfo.Leaders[pPlayer:GetLeaderType()]
+	for trait in GameInfo.Leader_Traits() do
+		if leader and trait.LeaderType == leader.Type then
+			for row in GameInfo.Trait_ResourceQuantityModifiers() do
+				if row.TraitType == trait.TraitType and row.ResourceType == sResource then
+					iBonus = iBonus + row.ResourceQuantityModifier
+				end
+			end
+		end
+	end
+	return iBonus
+end
+
+-- Sets the hidden buildings to match the map. Safe to call at any time and any
+-- number of times, because it always works out the whole answer again.
+local function UpdateStrategic(iPlayer)
+	local pPlayer = Players[iPlayer]
+	local pCapital = pPlayer:GetCapitalCity()
+	if pCapital == nil then return end
+	local pTeamTechs = Teams[pPlayer:GetTeam()]:GetTeamTechs()
+
+	local found = {}   -- resource -> amount on each frontier tile
+	for idx = 0, Map.GetNumPlots() - 1 do
+		local pPlot = Map.GetPlotByIndex(idx)
+		if pPlot:GetOwner() == iPlayer and IsFrontier(pPlot, iPlayer) and not pPlot:IsImprovementPillaged() then
+			local eResource = pPlot:GetResourceType(-1)
+			local connects = CONNECTS[pPlot:GetImprovementType()]
+			if TRADE_TECH[eResource] and connects and connects[eResource] and pTeamTechs:HasTech(TRADE_TECH[eResource]) then
+				found[eResource] = found[eResource] or {}
+				table.insert(found[eResource], pPlot:GetNumResource())
+			end
+		end
+	end
+
+	for _, w in ipairs(WITHHOLD) do
+		local iTotal = 0
+		if found[w.resource] then
+			local iBonus = ResourceBonus(pPlayer, w.type)
+			for _, iAmount in ipairs(found[w.resource]) do
+				iTotal = iTotal + math.floor(iAmount * (100 + iBonus) / 100)
+			end
+		end
+		local iWithhold = iTotal - math.floor(iTotal * STRATEGIC_PERCENT / 100)
+		for pCity in pPlayer:Cities() do
+			local iWant = pCity:GetID() == pCapital:GetID() and iWithhold or 0
+			if pCity:GetNumRealBuilding(w.building) ~= iWant then pCity:SetNumRealBuilding(w.building, iWant) end
+		end
+	end
+end
+
 local function HasGarrison(pPlot, iPlayer)
 	for i = 0, pPlot:GetNumUnits() - 1 do
 		local pUnit = pPlot:GetUnit(i)
@@ -168,6 +250,8 @@ local function OnPlayerDoTurn(iPlayer)
 		IncorporateAroundCity(iPlayer, pCity, bSlowStep)
 	end
 
+	UpdateStrategic(iPlayer)
+
 	-- 4. Tribute and upkeep from what is still frontier.
 	local iTributeTimes100, iTiles, iForts = 0, 0, 0
 	for idx = 0, iNumPlots - 1 do
@@ -205,14 +289,20 @@ end
 GameEvents.PlayerDoTurn.Add(OnPlayerDoTurn)
 
 local function OnBuildFinished(iPlayer, iX, iY, eImprovement)
-	if not IsFortType(eImprovement) or not IsFrontierPower(iPlayer) then return end
+	if not IsFrontierPower(iPlayer) then return end
 	local pPlot = Map.GetPlot(iX, iY)
-	if pPlot == nil or pPlot:IsWater() then return end
+	if pPlot == nil then return end
+	if not IsFortType(eImprovement) then   -- a mine or pasture on frontier may connect a resource
+		if IsFrontier(pPlot, iPlayer) then UpdateStrategic(iPlayer) end
+		return
+	end
+	if pPlot:IsWater() then return end
 	if pPlot:GetOwner() == -1 then
 		pPlot:SetOwner(iPlayer, -1, true, true)
 	end
 	if pPlot:GetOwner() ~= iPlayer then return end
 	ClaimAround(iPlayer, pPlot)
+	UpdateStrategic(iPlayer)
 
 	if iPlayer == Game.GetActivePlayer() then
 		Players[iPlayer]:AddNotification(NotificationTypes.NOTIFICATION_GENERIC,
@@ -233,6 +323,7 @@ local function OnFortRemoved(iX, iY)
 	for _, pPlot in ipairs(PlotsInRange(iX, iY, FRONTIER_RADIUS)) do
 		ReleaseIfUnsupported(pPlot, iPlayer)
 	end
+	UpdateStrategic(iPlayer)
 end
 LuaEvents.Civ51FortRemoved.Add(OnFortRemoved)
 
@@ -241,8 +332,11 @@ local function OnPlayerCityFounded(iPlayer, iX, iY)
 	if not IsFrontierPower(iPlayer) then return end
 	local pPlot = Map.GetPlot(iX, iY)
 	local pCity = pPlot and pPlot:GetPlotCity()
-	if pCity ~= nil then IncorporateAroundCity(iPlayer, pCity, false) end
+	if pCity ~= nil then
+		IncorporateAroundCity(iPlayer, pCity, false)
+		UpdateStrategic(iPlayer)
+	end
 end
 GameEvents.PlayerCityFounded.Add(OnPlayerCityFounded)
 
-print("Spheres of Influence loaded: frontier radius " .. FRONTIER_RADIUS .. ", tribute " .. TRIBUTE_PERCENT .. "%, wooden fort " .. (IMPROVEMENT_WOODEN_FORT and "ready" or "MISSING"))
+print("Spheres of Influence loaded: frontier radius " .. FRONTIER_RADIUS .. ", tribute " .. TRIBUTE_PERCENT .. "%, wooden fort " .. (IMPROVEMENT_WOODEN_FORT and "ready" or "MISSING") .. ", strategic resources " .. (#WITHHOLD > 0 and (STRATEGIC_PERCENT .. "%") or "MISSING"))

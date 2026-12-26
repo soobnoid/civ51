@@ -482,6 +482,52 @@ local function CheckPay(sName)
 	Check(sName, paid and paid.got or "no payment", paid and paid.want or "a payment")
 end
 
+-- Puts 5 iron on a tile and mines it, then checks how much of it counts.
+local function TestStrategic(iMe, pMe, c, land)
+	local IRON, MINE = GameInfoTypes.RESOURCE_IRON, GameInfoTypes.IMPROVEMENT_MINE
+	local function Iron() return pMe:GetNumResourceTotal(IRON, false) end
+	local function FindTile(fnWanted)
+		for _, p in ipairs(land) do
+			if p ~= c and CanBuildOn(p) and p:GetResourceType(-1) == -1 and p:GetImprovementType() == -1 and fnWanted(p) then return p end
+		end
+	end
+	local pFrontier = FindTile(function(p) return IsFrontierOf(p, iMe) end)
+	local pCityLand = FindTile(function(p) return p:GetOwner() == iMe and p:GetCityPurchaseID() ~= -1 end)
+	if pFrontier == nil then return Skip("strategic resources", "no free frontier tile") end
+	Teams[pMe:GetTeam()]:SetHasTech(GameInfoTypes.TECH_BRONZE_WORKING, true, iMe, false, false)
+	local iWhole = 5
+	local leader = GameInfo.Leaders[pMe:GetLeaderType()]
+	if leader and leader.Type == "LEADER_CATHERINE" then iWhole = 10 end   -- Russia finds twice as much
+
+	-- Both mines stay for the turn, to show that only the frontier one is halved.
+	local iBefore, iCity, iHalf = Iron(), 0, math.floor(iWhole / 2)
+	if pCityLand then
+		pCityLand:SetResourceType(IRON, 5)
+		PlaceFort(pCityLand, MINE, iMe)
+		iCity = iWhole
+		Check("iron on city land counts in full", Iron() - iBefore, iCity)
+	else
+		Skip("iron on city land counts in full", "no free city tile")
+	end
+	pFrontier:SetResourceType(IRON, 5)
+	PlaceFort(pFrontier, MINE, iMe)
+	Check("iron on frontier counts half, rounded down", Iron() - iBefore, iCity + iHalf)
+	Turns(1)
+	if IsFrontierOf(pFrontier, iMe) then
+		Check("both are the same a turn later", Iron() - iBefore, iCity + iHalf)
+	else
+		iCity = iCity + iWhole
+		Skip("both are the same a turn later", "the city took the frontier tile")
+	end
+	RazeTestForts()
+	Check("losing the frontier takes only its share", Iron() - iBefore, iCity)
+	for _, p in ipairs({ pFrontier, pCityLand }) do
+		RazeTile(p)
+		p:SetResourceType(-1, 0)
+	end
+	Check("no iron is left over", Iron(), iBefore)
+end
+
 local function FrontierTest()
 	local iMe, pMe = Game.GetActivePlayer(), Me()
 	local site = FindSite()
@@ -561,6 +607,7 @@ local function FrontierTest()
 	else
 		Skip("then one tile within 3 every 5 turns", "no frontier left near the city")
 	end
+	TestStrategic(iMe, pMe, c, land)
 end
 
 local function EndTest(sWhy)
@@ -586,7 +633,7 @@ local function ResumeTest()
 	end
 end
 
-Command("test", "test", "Checks the frontier rules. Plays about 10 turns and founds a city, so use a game you can throw away.", function()
+Command("test", "test", "Checks the frontier rules. Plays about 11 turns and founds a city, so use a game you can throw away.", function()
 	g_Test = { ok = 0, bad = 0, skipped = 0, forts = {}, body = coroutine.create(FrontierTest) }
 	ResumeTest()
 end)

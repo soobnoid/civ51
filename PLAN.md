@@ -10,7 +10,7 @@ The goal of this stretch: turn Spheres of Influence on with a checkbox, see the 
 | 2. Frontier colours (**works**, 24 Dec 2026) | Frontier tiles are tinted in their owner's colour | 1 |
 | 2b. Wooden fort (**works**, 24 Dec 2026) | Frontier can be claimed in the Ancient era | 1 |
 | 3. Console (**works**, 25 Dec 2026) | Typed commands set up a situation and run turns | 1 |
-| 4. Frontier test pass | The rules are checked and fixed | 2, 3 |
+| 4. Frontier test pass (**rules pass**, 25 Dec 2026) | The rules are checked and fixed | 2, 3 |
 | 4b. Frontier resources | Strategic and luxury resources on frontier are worth something | 4 |
 | 4c. Texture test | We know whether the pack can replace terrain textures | |
 | 5. Loader | One manifest per mod, a registry, dependencies | Best after 4 |
@@ -134,19 +134,19 @@ It is off in multiplayer, because a command changes only one machine.
 
 ## 4. Frontier test pass
 
-**The `test` command (25 Dec 2026).** It finds empty land, sets up each situation below, plays about 10 real turns and prints `ok` or `FAIL` for each rule. It founds a city and raises forts, so use a game you can throw away. Works in a simulated game, where it also noticed each of 12 deliberate mistakes in the rules. Not yet run in the real one.
+**The `test` command (25 Dec 2026).** It finds empty land, sets up each situation below, plays about 10 real turns and prints `ok` or `FAIL` for each rule. It founds a city and raises forts, so use a game you can throw away. **All 17 checks passed in the real game (25 Dec 2026).** In a simulated game it also noticed each of 12 deliberate mistakes in the rules.
 
 It cannot cover saving and loading, 100 turns, LAN, or whether the rules are fun.
 
 For longer play, build the small Borderland map from [DIRECTION.md](DIRECTION.md#scenarios): two civs with empty land between them. Fix what breaks. The expected results are what [SOI_Main.lua](SpheresOfInfluence/SOI_Main.lua) is written to do.
 
-- [ ] A fort finished on unclaimed land claims it, and the unowned land within 2 tiles.
-- [ ] A wooden fort does the same, and upgrading it to a fort keeps the frontier.
-- [ ] A fort does not take water, or land another player owns.
-- [ ] Pillaging the only fort in range releases the frontier on the owner's next turn.
-- [ ] Garrisoning an abandoned fort takes it over.
-- [ ] A city takes adjacent frontier at once, then one tile within 3 every 5 turns.
-- [ ] Frontier pays 25% of its yields as gold, less 1 gold per fort, and never pushes the treasury below zero.
+- [x] A fort finished on unclaimed land claims it, and the unowned land within 2 tiles.
+- [x] A wooden fort does the same, and upgrading it to a fort keeps the frontier.
+- [x] A fort does not take water, or land another player owns.
+- [x] Pillaging the only fort in range releases the frontier on the owner's next turn.
+- [x] Garrisoning an abandoned fort takes it over.
+- [x] A city takes adjacent frontier at once, then one tile within 3 every 5 turns.
+- [x] Frontier pays 25% of its yields as gold, less 1 gold per fort, and never pushes the treasury below zero.
 - [ ] Saving and loading changes nothing.
 - [ ] 100 automatic turns run with no script errors.
 - [ ] The rules feel worth having. Note what is dull or too strong.
@@ -155,7 +155,11 @@ Then repeat a short game over LAN with Sync Probe running, and compare the logs.
 
 ## 4b. Frontier resources
 
-Today a resource on frontier land gives its owner nothing, because the game only counts resources connected to a city.
+**Correction (25 Dec 2026).** This section used to say that frontier resources are worth nothing. The opposite is true. The game counts an improved resource on any land you own, in full, whether or not a city is near. So the rules have to hold something back.
+
+**Strategic resources: built (25 Dec 2026), not yet tried in the game.** Hidden buildings in the capital each take one away, and the script sets how many from the map. All frontier tiles with the same resource are added up first, then halved and rounded down. `test` checks this too.
+
+**Luxuries still count in full, for free.** That stays so until imports are built, which will hold back every luxury that is not paid for.
 
 | Kind | Proposal | Starting value |
 | --- | --- | --- |
@@ -181,7 +185,7 @@ The fort's upkeep, a warrior to guard it and a worker to improve the tile come o
 
 - Buying and selling a building in a city are orders the game already sends to every machine. So an import can be a **contract building**: buy it to start, sell it to stop. It is saved with the city, and needs no message of our own. Not yet tried.
 - The game asks scripts whether a city may build something (`CityCanConstruct`), so a contract is only offered for a resource you can reach.
-- Each turn the script works out the price, takes the gold, and sets a second, hidden building that provides the resource (`Building_ResourceQuantity`). If the gold is not there, the contract stays and the resource is withheld.
+- Each turn the script works out the price, takes the gold, and stops holding the resource back. If the gold is not there, the contract stays and the resource is withheld.
 - Scripts cannot ask the game for a path, so we need our own small path search. Run it once per turn for each contract, using whole numbers only.
 
 **Open questions**
@@ -305,7 +309,7 @@ If a ticked mod needs one that is not ticked, the first version leaves it off an
 Start with events that need no decision, so they work in multiplayer straight away. Each has a condition, a chance per turn, and an effect. Ideas and limits are in [DIRECTION.md](DIRECTION.md#events).
 
 - [ ] A windfall or a loss of gold
-- [ ] A luxury shipment for 30 turns, using the hidden buildings from step 4b
+- [ ] A luxury shipment for 30 turns, using hidden buildings like those in step 4b, but with a positive amount
 - [ ] Barbarians at the border
 - [ ] A console command to fire an event by name
 - [ ] Log how often each possible trigger is met during `run`, over several games. Crises need this before their triggers can be chosen

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Wooden fort: an early, weaker fort that claims frontier.
+<!-- Wooden fort: an early, weaker fort that claims frontier. Frontier share: hidden
+     buildings that hold back part of the strategic resources on frontier land.
 
      These rows load in every game while the pack is installed, whether or not
      the Spheres of Influence option is ticked, and the game gives scripts no
@@ -107,7 +108,167 @@
 			<BuildType>BUILD_CIV51_WOODEN_FORT</BuildType>
 		</Row>
 	</Unit_Builds>
+	<!-- The game counts an improved resource on any land you own in full, whether
+	     or not a city is near. Each of these takes one away again. SOI_Main.lua
+	     sets how many the capital has. They cannot be built or bought, and a
+	     GreatWorkCount below 0 keeps them out of the city screen. -->
+	<BuildingClasses>
+		<Row>
+			<Type>BUILDINGCLASS_CIV51_WITHHOLD_IRON</Type>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<DefaultBuilding>BUILDING_CIV51_WITHHOLD_IRON</DefaultBuilding>
+		</Row>
+		<Row>
+			<Type>BUILDINGCLASS_CIV51_WITHHOLD_HORSE</Type>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<DefaultBuilding>BUILDING_CIV51_WITHHOLD_HORSE</DefaultBuilding>
+		</Row>
+		<Row>
+			<Type>BUILDINGCLASS_CIV51_WITHHOLD_COAL</Type>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<DefaultBuilding>BUILDING_CIV51_WITHHOLD_COAL</DefaultBuilding>
+		</Row>
+		<Row>
+			<Type>BUILDINGCLASS_CIV51_WITHHOLD_OIL</Type>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<DefaultBuilding>BUILDING_CIV51_WITHHOLD_OIL</DefaultBuilding>
+		</Row>
+		<Row>
+			<Type>BUILDINGCLASS_CIV51_WITHHOLD_ALUMINUM</Type>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<DefaultBuilding>BUILDING_CIV51_WITHHOLD_ALUMINUM</DefaultBuilding>
+		</Row>
+		<Row>
+			<Type>BUILDINGCLASS_CIV51_WITHHOLD_URANIUM</Type>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<DefaultBuilding>BUILDING_CIV51_WITHHOLD_URANIUM</DefaultBuilding>
+		</Row>
+	</BuildingClasses>
+	<Buildings>
+		<Row>
+			<Type>BUILDING_CIV51_WITHHOLD_IRON</Type>
+			<BuildingClass>BUILDINGCLASS_CIV51_WITHHOLD_IRON</BuildingClass>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<Civilopedia>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Civilopedia>
+			<Help>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Help>
+			<Cost>-1</Cost>
+			<FaithCost>-1</FaithCost>
+			<GreatWorkCount>-1</GreatWorkCount>
+			<NeverCapture>true</NeverCapture>
+			<NukeImmune>true</NukeImmune>
+			<PortraitIndex>0</PortraitIndex>
+			<IconAtlas>BW_ATLAS_1</IconAtlas>
+		</Row>
+		<Row>
+			<Type>BUILDING_CIV51_WITHHOLD_HORSE</Type>
+			<BuildingClass>BUILDINGCLASS_CIV51_WITHHOLD_HORSE</BuildingClass>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<Civilopedia>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Civilopedia>
+			<Help>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Help>
+			<Cost>-1</Cost>
+			<FaithCost>-1</FaithCost>
+			<GreatWorkCount>-1</GreatWorkCount>
+			<NeverCapture>true</NeverCapture>
+			<NukeImmune>true</NukeImmune>
+			<PortraitIndex>0</PortraitIndex>
+			<IconAtlas>BW_ATLAS_1</IconAtlas>
+		</Row>
+		<Row>
+			<Type>BUILDING_CIV51_WITHHOLD_COAL</Type>
+			<BuildingClass>BUILDINGCLASS_CIV51_WITHHOLD_COAL</BuildingClass>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<Civilopedia>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Civilopedia>
+			<Help>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Help>
+			<Cost>-1</Cost>
+			<FaithCost>-1</FaithCost>
+			<GreatWorkCount>-1</GreatWorkCount>
+			<NeverCapture>true</NeverCapture>
+			<NukeImmune>true</NukeImmune>
+			<PortraitIndex>0</PortraitIndex>
+			<IconAtlas>BW_ATLAS_1</IconAtlas>
+		</Row>
+		<Row>
+			<Type>BUILDING_CIV51_WITHHOLD_OIL</Type>
+			<BuildingClass>BUILDINGCLASS_CIV51_WITHHOLD_OIL</BuildingClass>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<Civilopedia>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Civilopedia>
+			<Help>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Help>
+			<Cost>-1</Cost>
+			<FaithCost>-1</FaithCost>
+			<GreatWorkCount>-1</GreatWorkCount>
+			<NeverCapture>true</NeverCapture>
+			<NukeImmune>true</NukeImmune>
+			<PortraitIndex>0</PortraitIndex>
+			<IconAtlas>BW_ATLAS_1</IconAtlas>
+		</Row>
+		<Row>
+			<Type>BUILDING_CIV51_WITHHOLD_ALUMINUM</Type>
+			<BuildingClass>BUILDINGCLASS_CIV51_WITHHOLD_ALUMINUM</BuildingClass>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<Civilopedia>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Civilopedia>
+			<Help>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Help>
+			<Cost>-1</Cost>
+			<FaithCost>-1</FaithCost>
+			<GreatWorkCount>-1</GreatWorkCount>
+			<NeverCapture>true</NeverCapture>
+			<NukeImmune>true</NukeImmune>
+			<PortraitIndex>0</PortraitIndex>
+			<IconAtlas>BW_ATLAS_1</IconAtlas>
+		</Row>
+		<Row>
+			<Type>BUILDING_CIV51_WITHHOLD_URANIUM</Type>
+			<BuildingClass>BUILDINGCLASS_CIV51_WITHHOLD_URANIUM</BuildingClass>
+			<Description>TXT_KEY_BUILDING_CIV51_WITHHOLD</Description>
+			<Civilopedia>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Civilopedia>
+			<Help>TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT</Help>
+			<Cost>-1</Cost>
+			<FaithCost>-1</FaithCost>
+			<GreatWorkCount>-1</GreatWorkCount>
+			<NeverCapture>true</NeverCapture>
+			<NukeImmune>true</NukeImmune>
+			<PortraitIndex>0</PortraitIndex>
+			<IconAtlas>BW_ATLAS_1</IconAtlas>
+		</Row>
+	</Buildings>
+	<Building_ResourceQuantity>
+		<Row>
+			<BuildingType>BUILDING_CIV51_WITHHOLD_IRON</BuildingType>
+			<ResourceType>RESOURCE_IRON</ResourceType>
+			<Quantity>-1</Quantity>
+		</Row>
+		<Row>
+			<BuildingType>BUILDING_CIV51_WITHHOLD_HORSE</BuildingType>
+			<ResourceType>RESOURCE_HORSE</ResourceType>
+			<Quantity>-1</Quantity>
+		</Row>
+		<Row>
+			<BuildingType>BUILDING_CIV51_WITHHOLD_COAL</BuildingType>
+			<ResourceType>RESOURCE_COAL</ResourceType>
+			<Quantity>-1</Quantity>
+		</Row>
+		<Row>
+			<BuildingType>BUILDING_CIV51_WITHHOLD_OIL</BuildingType>
+			<ResourceType>RESOURCE_OIL</ResourceType>
+			<Quantity>-1</Quantity>
+		</Row>
+		<Row>
+			<BuildingType>BUILDING_CIV51_WITHHOLD_ALUMINUM</BuildingType>
+			<ResourceType>RESOURCE_ALUMINUM</ResourceType>
+			<Quantity>-1</Quantity>
+		</Row>
+		<Row>
+			<BuildingType>BUILDING_CIV51_WITHHOLD_URANIUM</BuildingType>
+			<ResourceType>RESOURCE_URANIUM</ResourceType>
+			<Quantity>-1</Quantity>
+		</Row>
+	</Building_ResourceQuantity>
 	<Language_en_US>
+		<Row Tag="TXT_KEY_BUILDING_CIV51_WITHHOLD">
+			<Text>Frontier share</Text>
+		</Row>
+		<Row Tag="TXT_KEY_BUILDING_CIV51_WITHHOLD_TEXT">
+			<Text>Not a real building. In games with the Spheres of Influence option ticked, it holds back half of the strategic resources on your frontier.</Text>
+		</Row>
 		<Row Tag="TXT_KEY_TECH_CIV51_SOI_TITLE">
 			<Text>Bronze Working, with Spheres of Influence on</Text>
 		</Row>
